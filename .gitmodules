@@ -1,0 +1,3 @@
+[submodule "bacheca"]
+	path = bacheca
+	url = https://github.com/licitraleonardo/stick-note.git
