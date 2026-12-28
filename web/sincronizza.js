@@ -190,7 +190,8 @@
           "#sn-accesso:hover{filter:brightness(1.06)}" +
           "#sn-quanto{position:fixed;left:12px;bottom:92px;z-index:60;font:inherit;" +
           "font-size:11.5px;letter-spacing:.02em;color:var(--muted,#6B675D);" +
-          "background:var(--bg,#fff);padding:2px 8px;border-radius:999px;" +
+          "background:var(--chip,#fff);border:1px solid var(--line,#ddd);" +
+          "padding:2px 9px;border-radius:999px;" +
           "pointer-events:none;opacity:.95}" +
           "#sn-quanto .finita{color:#C4452F;font-weight:600}" +
           "@media(max-width:420px){#sn-accesso{bottom:118px}#sn-quanto{bottom:152px}}";
