@@ -16,9 +16,9 @@ import os
 from calendar import monthrange
 from datetime import datetime, timedelta
 
-from . import bacheca, resend
+from . import bacheca, conf, resend
 
-FUSO = os.environ.get("FUSO", "Europe/Rome")
+PREDEFINITO_FUSO = "Europe/Rome"
 QUANTI = 20                     # in un'email non si mettono cento promemoria
 FORMATO = "%Y-%m-%dT%H:%M"
 
@@ -27,7 +27,7 @@ def adesso():
     """Che ore sono per chi guarda la bacheca."""
     try:
         from zoneinfo import ZoneInfo
-        return datetime.now(ZoneInfo(FUSO)).replace(tzinfo=None)
+        return datetime.now(ZoneInfo(conf.valore("FUSO", PREDEFINITO_FUSO))).replace(tzinfo=None)
     except Exception:                       # fuso sconosciuto: l'ora del server
         return datetime.now()
 
@@ -136,7 +136,7 @@ def giro(manda=None, ora=None, dove=None):
     """
     manda = manda or resend.manda
     ora = ora or adesso()
-    dove = dove if dove is not None else os.environ.get("BACHECA_URL", "")
+    dove = dove if dove is not None else conf.valore("BACHECA_URL")
     _, salvataggio = bacheca.leggi()
     gia = avvisati()
 

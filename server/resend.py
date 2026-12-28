@@ -11,10 +11,28 @@ import os
 
 import httpx
 
-GATEWAY = os.environ.get("RESEND_GATEWAY", "").rstrip("/")
-DA = os.environ.get("AVVISI_DA", "Stick Note <onboarding@resend.dev>")
-A = os.environ.get("AVVISI_A", "").strip()
-TIMEOUT = float(os.environ.get("RESEND_TIMEOUT", "30"))
+from . import conf
+
+PREDEFINITO_DA = "Stick Note <onboarding@resend.dev>"
+
+
+def gateway():
+    return conf.valore("RESEND_GATEWAY").rstrip("/")
+
+
+def da():
+    return conf.valore("AVVISI_DA", PREDEFINITO_DA)
+
+
+def destinatario():
+    return conf.valore("AVVISI_A")
+
+
+def timeout():
+    try:
+        return float(conf.valore("RESEND_TIMEOUT", "30"))
+    except ValueError:
+        return 30.0
 
 
 class ErroreEmail(Exception):
@@ -25,7 +43,7 @@ class ErroreEmail(Exception):
 
 def disponibile():
     """C'e' il gateway e c'e' qualcuno a cui scrivere."""
-    return bool(GATEWAY and A)
+    return bool(gateway() and destinatario())
 
 
 def manda(oggetto, testo, a=None, html=None, cliente=None):
@@ -33,18 +51,19 @@ def manda(oggetto, testo, a=None, html=None, cliente=None):
 
     `a` puo' essere una stringa o una lista: Resend vuole una lista.
     """
-    if not GATEWAY:
+    dove = gateway()
+    if not dove:
         raise ErroreEmail("manca RESEND_GATEWAY", "senza-chiave")
-    chi = a or A
+    chi = a or destinatario()
     if not chi:
         raise ErroreEmail("manca AVVISI_A: non so a chi scrivere", "senza-destinatario")
-    corpo = {"from": DA, "to": [chi] if isinstance(chi, str) else list(chi),
+    corpo = {"from": da(), "to": [chi] if isinstance(chi, str) else list(chi),
              "subject": oggetto, "text": testo}
     if html:
         corpo["html"] = html
-    mio = cliente or httpx.Client(timeout=TIMEOUT)
+    mio = cliente or httpx.Client(timeout=timeout())
     try:
-        r = mio.post(GATEWAY + "/emails", json=corpo)
+        r = mio.post(dove + "/emails", json=corpo)
         if r.status_code >= 400:
             raise ErroreEmail("Resend dice {}: {}".format(r.status_code, r.text[:200]), "http")
         try:

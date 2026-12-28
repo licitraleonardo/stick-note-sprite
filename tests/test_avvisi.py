@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 RADICE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RADICE))
 
-from server import avvisi, bacheca, resend                   # noqa: E402
+from server import avvisi, bacheca, conf, resend             # noqa: E402
 from server.avvio import app                                 # noqa: E402
 
 ORA = datetime(2027, 1, 20, 10, 0)
@@ -229,8 +229,8 @@ def cliente_che(risponde):
 
 
 def test_manda_una_email_come_la_vuole_resend(monkeypatch):
-    monkeypatch.setattr(resend, "GATEWAY", "http://sprite.internal/v1/gateway/resend/x")
-    monkeypatch.setattr(resend, "DA", "Stick Note <prove@esempio.invalid>")
+    conf.scrivi({"RESEND_GATEWAY": "http://sprite.internal/v1/gateway/resend/x",
+                 "AVVISI_DA": "Stick Note <prove@esempio.invalid>"})
     visto = {}
 
     def risponde(req):
@@ -248,22 +248,20 @@ def test_manda_una_email_come_la_vuole_resend(monkeypatch):
 
 
 def test_senza_gateway_non_ci_prova_nemmeno(monkeypatch):
-    monkeypatch.setattr(resend, "GATEWAY", "")
     with pytest.raises(resend.ErroreEmail) as e:
         resend.manda("O", "C", a="io@esempio.invalid")
     assert e.value.codice == "senza-chiave"
 
 
 def test_senza_destinatario_si_ferma(monkeypatch):
-    monkeypatch.setattr(resend, "GATEWAY", "http://sprite.internal/v1/gateway/resend/x")
-    monkeypatch.setattr(resend, "A", "")
+    conf.scrivi({"RESEND_GATEWAY": "http://sprite.internal/v1/gateway/resend/x"})
     with pytest.raises(resend.ErroreEmail) as e:
         resend.manda("O", "C")
     assert e.value.codice == "senza-destinatario"
 
 
 def test_se_resend_risponde_male_lo_dice(monkeypatch):
-    monkeypatch.setattr(resend, "GATEWAY", "http://sprite.internal/v1/gateway/resend/x")
+    conf.scrivi({"RESEND_GATEWAY": "http://sprite.internal/v1/gateway/resend/x"})
     cliente = cliente_che(lambda req: httpx.Response(422, text="dominio non verificato"))
     with pytest.raises(resend.ErroreEmail) as e:
         resend.manda("O", "C", a="io@esempio.invalid", cliente=cliente)
@@ -271,10 +269,24 @@ def test_se_resend_risponde_male_lo_dice(monkeypatch):
 
 
 def test_disponibile_vuole_gateway_e_destinatario(monkeypatch):
-    monkeypatch.setattr(resend, "GATEWAY", "")
-    monkeypatch.setattr(resend, "A", "")
     assert not resend.disponibile()
-    monkeypatch.setattr(resend, "GATEWAY", "http://x")
+    conf.scrivi({"RESEND_GATEWAY": "http://x"})
     assert not resend.disponibile()
-    monkeypatch.setattr(resend, "A", "io@esempio.invalid")
+    conf.scrivi({"AVVISI_A": "io@esempio.invalid"})
     assert resend.disponibile()
+
+
+def test_l_ambiente_vince_sul_file(monkeypatch):
+    """Quello che sta nel servizio e' voluto li': il file non lo scavalca."""
+    conf.scrivi({"AVVISI_A": "dal-file@esempio.invalid"})
+    assert resend.destinatario() == "dal-file@esempio.invalid"
+    monkeypatch.setenv("AVVISI_A", "dall-ambiente@esempio.invalid")
+    assert resend.destinatario() == "dall-ambiente@esempio.invalid"
+
+
+def test_le_impostazioni_si_cambiano_una_alla_volta():
+    conf.scrivi({"AVVISI_A": "io@esempio.invalid", "FUSO": "Europe/Rome"})
+    conf.scrivi({"AVVISI_A": "altro@esempio.invalid"})
+    assert conf.tutte() == {"AVVISI_A": "altro@esempio.invalid", "FUSO": "Europe/Rome"}
+    conf.scrivi({"FUSO": None})
+    assert conf.tutte() == {"AVVISI_A": "altro@esempio.invalid"}
