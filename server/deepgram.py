@@ -16,7 +16,18 @@ import httpx
 
 GATEWAY = os.environ.get("DEEPGRAM_GATEWAY", "").rstrip("/")
 MODELLO = os.environ.get("DEEPGRAM_MODELLO", "nova-3")
-LINGUA = os.environ.get("DEEPGRAM_LINGUA", "it")
+# La lingua non si sceglie piu': nova-3 con "multi" la riconosce da solo.
+# Provato sullo Sprite, stesso audio, stesso modello:
+#   inglese  + language=it     -> "To send the sign dental agreement back by Friday."
+#   inglese  + language=multi  -> "Remember to send the signed rental agreement back by Friday."
+#   italiano + language=it     -> giusta, parola per parola
+#   italiano + language=multi  -> la stessa, identica
+# Quindi "multi" non e' un compromesso fra le due: e' meglio in inglese e
+# uguale in italiano. DEEPGRAM_LINGUA=it e' rimasta nel servizio da quando
+# l'app parlava una lingua sola, e adesso sarebbe un danno: si ignora, che
+# costa meno di rifare il servizio e rischiare l'indirizzo pubblico.
+# Per forzarne una, DEEPGRAM_LINGUA_FORZATA.
+LINGUA = os.environ.get("DEEPGRAM_LINGUA_FORZATA", "").strip() or "multi"
 TIMEOUT = float(os.environ.get("DEEPGRAM_TIMEOUT", "180"))
 
 

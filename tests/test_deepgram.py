@@ -45,7 +45,8 @@ def test_manda_i_byte_e_il_tipo_giusto():
     req = visti[0]
     assert req.headers["content-type"] == "audio/x-m4a"
     assert req.read() == b"byte-veri"
-    assert "model=nova-3" in str(req.url) and "language=it" in str(req.url)
+    # "multi": la lingua la riconosce il modello, non la configurazione
+    assert "model=nova-3" in str(req.url) and "language=multi" in str(req.url)
 
 
 def test_il_silenzio_e_un_errore_che_si_capisce():

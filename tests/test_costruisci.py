@@ -116,3 +116,20 @@ def test_non_e_rimasta_una_parola_italiana_in_vista():
     fuori = js.replace(blocco, "")
     for parola in ('"Entra"', '"Esci"', '"letture"', '"appunti"'):
         assert parola not in fuori, "{} e' scritta fuori dalle due lingue".format(parola)
+
+
+def test_la_trascrizione_non_segue_piu_la_lingua_del_servizio(monkeypatch):
+    """DEEPGRAM_LINGUA=it e' rimasta nel servizio da quando l'app parlava una
+    lingua sola: oggi farebbe trascrivere l'inglese come italiano."""
+    import importlib
+    monkeypatch.setenv("DEEPGRAM_LINGUA", "it")
+    monkeypatch.delenv("DEEPGRAM_LINGUA_FORZATA", raising=False)
+    from server import deepgram
+    assert importlib.reload(deepgram).LINGUA == "multi"
+
+
+def test_ma_una_lingua_si_puo_ancora_imporre(monkeypatch):
+    import importlib
+    monkeypatch.setenv("DEEPGRAM_LINGUA_FORZATA", "fr")
+    from server import deepgram
+    assert importlib.reload(deepgram).LINGUA == "fr"
