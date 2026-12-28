@@ -1,0 +1,3 @@
+# quelle del backend nel sottomodulo, piu' niente: il codice nuovo non aggiunge
+# dipendenze, usa quello che c'e' gia'
+-r bacheca/server/requirements.txt
