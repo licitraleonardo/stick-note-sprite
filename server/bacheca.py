@@ -1,0 +1,154 @@
+"""La bacheca che vive sul disco dello Sprite, non nel browser.
+
+Un file solo, /data/bacheca.json, con dentro il salvataggio v7 e un numero di
+revisione. La pagina lo legge all'avvio e lo rimanda quando cambia; l'agente ci
+scrive dentro mentre nessuno guarda. Chi scrive con una revisione vecchia si
+prende un 409: l'ultimo che scrive vince, ma sa di aver vinto.
+
+Niente database: un file di qualche centinaio di kB su un disco durevole e' il
+posto giusto per una bacheca di post-it, e sopravvive a uno Sprite che dorme.
+"""
+
+import json
+import os
+import threading
+from pathlib import Path
+
+import jsonschema
+
+CARTELLA = Path(os.environ.get("DATI", "/data"))
+RADICE = Path(__file__).resolve().parent.parent
+SCHEMA = RADICE / "bacheca" / "schema" / "stick-note-v7.schema.json"
+
+_serratura = threading.Lock()
+_schema = None
+
+
+class Conflitto(Exception):
+    """Qualcuno ha scritto prima di te: la tua revisione non e' piu' l'ultima."""
+
+    def __init__(self, rev):
+        super().__init__("revisione {} non e' piu' l'ultima".format(rev))
+        self.rev = rev
+
+
+class NonValido(Exception):
+    """Il salvataggio non rispetta lo schema v7."""
+
+
+def file_bacheca():
+    return CARTELLA / "bacheca.json"
+
+
+def vuota():
+    """Un salvataggio v7 valido e vuoto: la bacheca appena nata."""
+    return {"app": "stick-note", "versione": 7, "gruppi": [], "categorie": [],
+            "miei": [], "immagini": {}, "viste": [], "vista": ""}
+
+
+def schema():
+    global _schema
+    if _schema is None:
+        _schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
+    return _schema
+
+
+def valida(salvataggio):
+    """Solleva NonValido se il salvataggio non sta nello schema v7."""
+    try:
+        jsonschema.validate(salvataggio, schema())
+    except jsonschema.ValidationError as e:
+        posto = "/".join(str(x) for x in e.absolute_path) or "(radice)"
+        raise NonValido("{}: {}".format(posto, e.message))
+
+
+def leggi():
+    """Torna (rev, salvataggio). Senza file: (0, bacheca vuota)."""
+    percorso = file_bacheca()
+    if not percorso.exists():
+        return 0, vuota()
+    try:
+        dentro = json.loads(percorso.read_text(encoding="utf-8"))
+    except (ValueError, OSError):
+        return 0, vuota()
+    if not isinstance(dentro, dict) or not isinstance(dentro.get("salvataggio"), dict):
+        return 0, vuota()
+    rev = dentro.get("rev")
+    return (rev if isinstance(rev, int) and rev >= 0 else 0), dentro["salvataggio"]
+
+
+def scrivi(salvataggio, rev_attesa=None):
+    """Salva e torna la revisione nuova.
+
+    rev_attesa=None scrive e basta (e' l'agente, che e' l'unico a scrivere in
+    quel momento). Con un numero, scrive solo se e' ancora l'ultima revisione,
+    altrimenti alza Conflitto.
+    """
+    valida(salvataggio)
+    with _serratura:
+        rev, _ = leggi()
+        if rev_attesa is not None and int(rev_attesa) != rev:
+            raise Conflitto(rev)
+        nuova = rev + 1
+        CARTELLA.mkdir(parents=True, exist_ok=True)
+        temporaneo = file_bacheca().with_suffix(".json.tmp")
+        temporaneo.write_text(
+            json.dumps({"rev": nuova, "salvataggio": salvataggio},
+                       ensure_ascii=False, separators=(",", ":")),
+            encoding="utf-8")
+        os.replace(temporaneo, file_bacheca())       # o il vecchio o il nuovo, mai mezzo
+        return nuova
+
+
+def unisci(pezzi):
+    """Appende alla bacheca i pezzi che arrivano dal convertitore.
+
+    Gruppi, categorie, stick e viste nuovi si aggiungono in fondo: gli id sono
+    appena stati inventati, quindi non si scontrano con niente. Torna
+    (rev, quanti stick).
+    """
+    with _serratura:
+        rev, salvataggio = leggi()
+        for chiave in ("gruppi", "categorie", "miei", "viste"):
+            dentro = salvataggio.get(chiave)
+            if not isinstance(dentro, list):
+                dentro = []
+            salvataggio[chiave] = dentro + list(pezzi.get(chiave) or [])
+        if not salvataggio.get("vista") and salvataggio["viste"]:
+            salvataggio["vista"] = salvataggio["viste"][0]["id"]
+        salvataggio.setdefault("app", "stick-note")
+        salvataggio["versione"] = 7
+        valida(salvataggio)
+        rev_nuova = rev + 1
+        CARTELLA.mkdir(parents=True, exist_ok=True)
+        temporaneo = file_bacheca().with_suffix(".json.tmp")
+        temporaneo.write_text(
+            json.dumps({"rev": rev_nuova, "salvataggio": salvataggio},
+                       ensure_ascii=False, separators=(",", ":")),
+            encoding="utf-8")
+        os.replace(temporaneo, file_bacheca())
+        return rev_nuova, len(pezzi.get("miei") or [])
+
+
+def token_giusto(intestazione):
+    """Il token dell'ambiente contro quello dell'intestazione.
+
+    TOKEN vuoto = nessun controllo: serve per provare in locale.
+    """
+    atteso = os.environ.get("TOKEN", "").strip()
+    if not atteso:
+        return True
+    dato = str(intestazione or "").strip()
+    if dato.lower().startswith("bearer "):
+        dato = dato[7:].strip()
+    return _uguali(dato, atteso)
+
+
+def _uguali(a, b):
+    """Confronto a tempo costante, cosi' il token non si indovina a tentativi."""
+    if len(a) != len(b):
+        return False
+    diverso = 0
+    for x, y in zip(a, b):
+        diverso |= ord(x) ^ ord(y)
+    return diverso == 0
