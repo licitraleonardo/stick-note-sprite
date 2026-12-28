@@ -13,12 +13,18 @@ set -eu
 cd "$(dirname "$0")/.."
 export DATI="${DATI:-/home/sprite/dati}"
 
+# Il python del venv, lo stesso che fa girare il servizio: quello di
+# sistema non ha jsonschema, e costruisci.py se ne accorge solo
+# tornando una pagina senza backend.
+PY=/home/sprite/venv/bin/python
+[ -x "$PY" ] || PY=python3
+
 git pull --quiet
 git submodule update --init --quiet bacheca
 echo "codice:   $(git log --oneline -1)"
 echo "bacheca:  $(git -C bacheca log --oneline -1)"
 
-python3 costruisci.py
+"$PY" costruisci.py
 API=$(grep -o 'data-api="[^"]*"' sito/index.html | head -1)
 case "$API" in
   'data-api=""') echo "ATTENZIONE: $API - l'app non sapra' di avere un server" ;;

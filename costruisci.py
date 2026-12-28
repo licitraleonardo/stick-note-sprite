@@ -42,9 +42,13 @@ def api_di_casa():
     """
     try:
         from server import conf
-        return conf.valore("BACHECA_URL", "").rstrip("/")
-    except Exception:
+    except Exception as e:
+        # Capitava col python di sistema, che non ha le dipendenze del
+        # server: l'errore spariva e usciva una pagina senza backend.
+        print("non riesco a leggere le impostazioni ({}): la pagina uscira' "
+              "senza backend".format(e), file=sys.stderr)
         return ""
+    return conf.valore("BACHECA_URL", "").rstrip("/")
 
 
 def costruisci(api=None, cerca="/api/cerca"):
