@@ -31,7 +31,7 @@ FUORI = RADICE / "sito" / "index.html"
 SEGNAPOSTO = '<script type="application/json" id="bacheca-server">{"rev":0}</script>'
 
 
-def costruisci(api=""):
+def costruisci(api="", cerca="/api/cerca"):
     if not SORGENTE.exists():
         raise SystemExit("manca {}: il sottomodulo non c'e' o non e' stato costruito\n"
                          "prova: git submodule update --init --recursive".format(SORGENTE))
@@ -43,10 +43,13 @@ def costruisci(api=""):
     if "<html" not in pagina:
         raise SystemExit("questa non sembra una pagina HTML")
 
-    # data-api sull'<html>, come l'app se l'aspetta
+    # data-api sull'<html>, come l'app se l'aspetta. E data-cerca, che dice
+    # dove chiedere la ricerca per senso: la pagina sta sullo stesso server,
+    # quindi un percorso relativo basta e vale anche da un altro dominio.
     testa = pagina.index("<html")
     fine = pagina.index(">", testa)
-    pagina = (pagina[:fine] + ' data-api="{}"'.format(_html.escape(api, quote=True))
+    pagina = (pagina[:fine] + ' data-api="{}" data-cerca="{}"'.format(
+                  _html.escape(api, quote=True), _html.escape(cerca, quote=True))
               + pagina[fine:])
 
     # i due script, subito dopo il primo (quello del tema): prima che l'app parta
@@ -63,11 +66,14 @@ def main():
     p = argparse.ArgumentParser(description="costruisce sito/index.html")
     p.add_argument("--api", default=os.environ.get("API", ""),
                    help="dov'e' il backend; vuoto = la pagina resta senza backend")
+    p.add_argument("--cerca", default=os.environ.get("CERCA", "/api/cerca"),
+                   help="dove chiedere la ricerca per senso; vuoto = solo per lettere")
     a = p.parse_args()
-    fuori = costruisci(a.api)
+    fuori = costruisci(a.api, a.cerca)
     print("scritto {} ({:.0f} kB){}".format(
         fuori, fuori.stat().st_size / 1024,
-        ", API " + a.api if a.api else ", senza backend"))
+        ", API " + a.api if a.api else ", senza backend")
+        + (", ricerca per senso" if a.cerca else ""))
 
 
 if __name__ == "__main__":
