@@ -22,7 +22,8 @@ from fastapi import Body, Header, HTTPException, Request             # noqa: E40
 from fastapi.responses import HTMLResponse, JSONResponse              # noqa: E402
 from fastapi.staticfiles import StaticFiles                          # noqa: E402
 
-from . import agente, bacheca, box, deepgram, detta, promemoria      # noqa: E402
+from . import (agente, bacheca, box, deepgram, detta,                # noqa: E402
+               promemoria, quota_disco)
 
 # trascrivi= e' un parametro che crea_app ha sempre avuto, nato per i test:
 # qui ci passiamo Deepgram e il sottomodulo non se ne accorge nemmeno.
@@ -32,6 +33,10 @@ app = crea_app(
     detta_apri=detta.connetti if deepgram.disponibile() else None,
 )
 promemoria.applica()        # anche una cosa da fare merita il suo stick
+
+# Il tetto di spesa del sottomodulo sta in memoria, e qui lo Sprite si
+# addormenta: senza questo, ogni risveglio ridarebbe 10 euro da spendere.
+_gia_speso = quota_disco.attacca(app.state.quota, bacheca.CARTELLA / "quota.json")
 SITO = RADICE / "sito"
 # le rotte che costano soldi: con un indirizzo pubblico, senza token qui
 # chiunque passi di qua puo' far spendere la chiave di qualcun altro
