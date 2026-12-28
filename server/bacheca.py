@@ -241,11 +241,17 @@ def unisci(pezzi, anche_qui=True):
 def token_giusto(intestazione):
     """Il token dell'ambiente contro quello dell'intestazione.
 
-    TOKEN vuoto = nessun controllo: serve per provare in locale.
+    Un TOKEN vuoto NON apre la porta a tutti. Prima era cosi' - "nessun
+    token, nessun controllo" - e voleva dire che bastava una variabile
+    persa in un riavvio perche' la bacheca diventasse di chiunque, senza
+    che niente lo dicesse. Una configurazione a meta' deve chiudere, non
+    aprire.
+
+    Per provare in locale si dice a voce alta: SENZA_TOKEN=1.
     """
     atteso = os.environ.get("TOKEN", "").strip()
     if not atteso:
-        return True
+        return os.environ.get("SENZA_TOKEN", "").strip() == "1"
     dato = str(intestazione or "").strip()
     if dato.lower().startswith("bearer "):
         dato = dato[7:].strip()

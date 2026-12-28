@@ -172,3 +172,35 @@ def test_la_ricerca_non_pesca_dalla_bacheca_di_un_altro(c, monkeypatch, tmp_path
                       utente="user_01")
     entra_come(c, monkeypatch, "user_02")
     assert c.get("/api/cerca?q=bolletta da pagare").json()["trovati"] == []
+
+
+# ---------- una configurazione a meta' deve chiudere ----------
+
+def test_senza_token_configurato_non_si_scrive(c, monkeypatch):
+    """Prima un TOKEN vuoto apriva a tutti, e niente lo diceva."""
+    monkeypatch.delenv("TOKEN", raising=False)
+    monkeypatch.delenv("SENZA_TOKEN", raising=False)
+    assert c.post("/api/bacheca", json={"rev": 0, "salvataggio": con_stick("X")}
+                  ).status_code == 401
+
+
+def test_e_nemmeno_svegliare_l_agente(c, monkeypatch):
+    monkeypatch.delenv("TOKEN", raising=False)
+    monkeypatch.delenv("SENZA_TOKEN", raising=False)
+    assert c.post("/api/giro").status_code == 401
+
+
+def test_per_provare_in_locale_lo_si_dice(c, monkeypatch):
+    monkeypatch.delenv("TOKEN", raising=False)
+    monkeypatch.setenv("SENZA_TOKEN", "1")
+    assert c.post("/api/bacheca", json={"rev": 0, "salvataggio": con_stick("X")}
+                  ).status_code == 200
+
+
+def test_chi_e_entrato_scrive_lo_stesso(c, monkeypatch):
+    """L'accesso non dipende dal token: sono due strade diverse."""
+    monkeypatch.delenv("TOKEN", raising=False)
+    monkeypatch.delenv("SENZA_TOKEN", raising=False)
+    entra_come(c, monkeypatch, "user_07")
+    assert c.post("/api/bacheca", json={"rev": 0, "salvataggio": con_stick("Mio")}
+                  ).status_code == 200
