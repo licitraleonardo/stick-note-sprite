@@ -188,8 +188,15 @@
           "cursor:pointer;color:var(--fg,#23211C);background:var(--chip,#fff);" +
           "border:1px solid var(--line,#ddd);box-shadow:0 1px 6px rgba(0,0,0,.14)}" +
           "#sn-accesso:hover{filter:brightness(1.06)}" +
-          "@media(max-width:420px){#sn-accesso{bottom:118px}}";  /* sul telefono i comandi stanno in basso */
+          "#sn-quanto{position:fixed;left:12px;bottom:92px;z-index:60;font:inherit;" +
+          "font-size:11.5px;letter-spacing:.02em;color:var(--muted,#6B675D);" +
+          "background:var(--bg,#fff);padding:2px 8px;border-radius:999px;" +
+          "pointer-events:none;opacity:.95}" +
+          "#sn-quanto .finita{color:#C4452F;font-weight:600}" +
+          "@media(max-width:420px){#sn-accesso{bottom:118px}#sn-quanto{bottom:152px}}";
         document.head.appendChild(stile);
+
+        if (d.dentro) quanto();
 
         var b = document.createElement("button");
         b.id = "sn-accesso";
@@ -205,6 +212,33 @@
         document.body.appendChild(b);
       }).catch(function () {});
   }
+  /* ---- quanto puoi ancora far lavorare l'agente, oggi ----
+     Le cose che costano hanno un tetto per persona. Dirlo dopo, quando
+     non parte piu' niente, sarebbe scortese: si dice prima, piccolo, e
+     la voce finita diventa rossa. */
+  var NOMI = {ingest: "letture", nota: "appunti", dettatura: "dettature",
+              onboarding: "bacheche"};
+  function quanto() {
+    fetch("/api/quanto").then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d || !d.prove) return;
+        var riga = document.createElement("div");
+        riga.id = "sn-quanto";
+        var pezzi = [];
+        Object.keys(NOMI).forEach(function (t) {
+          var p = d.prove[t];
+          if (!p) return;
+          pezzi.push('<span class="' + (p.restano ? "" : "finita") + '">' +
+                     p.restano + " " + NOMI[t] + "</span>");
+        });
+        riga.innerHTML = pezzi.join(" · ");
+        riga.title = d.spesa.finita
+          ? "Il tetto di spesa di oggi e' stato raggiunto"
+          : "Quello che resta oggi. Si ricarica a mezzanotte.";
+        document.body.appendChild(riga);
+      }).catch(function () {});
+  }
+
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", bottone);
   } else {

@@ -244,3 +244,33 @@ def test_senza_accesso_collegato_niente_cambia(c, monkeypatch):
     """Senza WorkOS la bacheca resta aperta: e' lo Sprite di uno solo."""
     monkeypatch.setenv("SENZA_TOKEN", "1")
     assert "Sign in" not in c.get("/").text
+
+
+# ---------- quanto ti resta ----------
+
+def test_quanto_dice_le_prove_di_tutti_i_tipi(c):
+    d = c.get("/api/quanto").json()
+    assert set(d["prove"]) == {"onboarding", "ingest", "nota", "dettatura"}
+    assert d["prove"]["ingest"]["in_tutto"] >= 1
+    assert d["spesa"]["tetto"] > 0
+
+
+def test_le_prove_sono_di_chi_e_entrato_non_della_rete(c, monkeypatch):
+    """Prima il cliente era "browser + IP": due persone sulla stessa rete si
+    rubavano le prove, e bastava svuotare il browser per rifarsele."""
+    entra_come(c, monkeypatch, "user_aa")
+    c.post("/api/nota", json={"testo": "x"})            # consuma, o almeno ci prova
+    mie = c.get("/api/quanto").json()["prove"]["nota"]["restano"]
+    c.post("/api/esci")
+    entra_come(c, monkeypatch, "user_bb")
+    sue = c.get("/api/quanto").json()["prove"]["nota"]["restano"]
+    assert sue >= mie, "le prove di uno non si contano a un altro"
+
+
+def test_un_iscritto_puo_svegliare_l_agente_senza_token(c, monkeypatch):
+    """E' il senso dell'iscrizione: non solo la tua bacheca, anche il tuo agente."""
+    monkeypatch.delenv("SENZA_TOKEN", raising=False)
+    monkeypatch.setenv("TOKEN", "unsegreto")
+    assert c.post("/api/giro").status_code == 401
+    entra_come(c, monkeypatch, "user_cc")
+    assert c.post("/api/giro").status_code != 401

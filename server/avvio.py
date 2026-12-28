@@ -54,17 +54,45 @@ def _controlla(token):
         raise HTTPException(401, "token mancante o sbagliato")
 
 
+CLIENTE = b"x-stick-note-cliente"
+
+
+def _dillo_alla_quota(request, utente):
+    """Scrive nell'intestazione chi e', per il conto delle prove.
+
+    La quota del sottomodulo conta gia' per cliente, e il cliente era
+    "id del browser + indirizzo IP": due persone sotto la stessa rete si
+    rubavano le prove a vicenda, e bastava svuotare il browser per
+    rifarsele. Con l'accesso c'e' un nome vero, e si usa quello.
+    """
+    intestazioni = [(k, v) for k, v in request.scope["headers"] if k != CLIENTE]
+    intestazioni.append((CLIENTE, ("u:" + utente).encode("ascii", "ignore")))
+    request.scope["headers"] = intestazioni
+
+
 @app.middleware("http")
 async def chiedi_il_token(request: Request, chiama):
     """Guardia davanti a tutto quello che spende.
 
     Le rotte dell'agente stanno nel sottomodulo e non si toccano: il controllo
     si mette qui davanti, dove passa tutto. Guardare la bacheca resta libero.
+
+    Chi e' entrato passa senza token: e' il senso dell'iscrizione, che
+    ognuno abbia il suo agente e non solo la sua bacheca. Quello che
+    spende lo tiene a bada la quota, non la porta.
     """
     if request.url.path in A_PAGAMENTO:
-        if not bacheca.token_giusto(request.headers.get("authorization", "")):
+        utente = chi_sei(request)
+        if utente:
+            _dillo_alla_quota(request, utente)
+        elif not bacheca.token_giusto(request.headers.get("authorization", "")):
             return JSONResponse({"detail": "token mancante o sbagliato"}, status_code=401)
     return await chiama(request)
+
+
+def chi_sei(request):
+    """L'utente del cookie, o None: e' il padrone di casa o un passante."""
+    return sessione.chi(request.cookies.get(sessione.NOME, ""))
 
 
 STATO = "stick-note-stato"
@@ -115,15 +143,43 @@ def esci(request: Request):
     return r
 
 
+TIPI = ("onboarding", "ingest", "nota", "dettatura")
+
+
+@app.get("/api/quanto")
+def quanto(request: Request):
+    """Quante volte puoi ancora far lavorare l'agente, oggi.
+
+    Il sottomodulo ha gia' /api/quota, ma una chiamata per tipo: questa
+    li mette insieme, perche' l'app lo chiede a ogni apertura e non ha
+    senso svegliare il server quattro volte per una scritta.
+    """
+    from app.main import chi as chi_per_quota
+
+    q = app.state.quota
+    utente = chi_sei(request)
+    cliente = ("u:" + utente) if utente else chi_per_quota(request, "")
+    finita = q.spesa_finita()
+    return {
+        "dentro": bool(utente),
+        "prove": {t: {"restano": 0 if finita else q.rimaste(cliente, t),
+                      "in_tutto": q.totale(t)} for t in TIPI},
+        "spesa": {"oggi": q.spesa_oggi(), "tetto": config_tetto(), "finita": finita},
+    }
+
+
+def config_tetto():
+    try:
+        from app import config
+        return config.DAILY_BUDGET_EUR
+    except Exception:
+        return 0.0
+
+
 @app.get("/api/io")
 def io_chi_sono(request: Request):
     """Chi sono, per l'app: serve a sapere se mostrare "Entra" o "Esci"."""
     return {"dentro": bool(chi_sei(request)), "acceso": workos.disponibile()}
-
-
-def chi_sei(request):
-    """L'utente del cookie, o None: e' il padrone di casa o un passante."""
-    return sessione.chi(request.cookies.get(sessione.NOME, ""))
 
 
 @app.get("/api/bacheca")
