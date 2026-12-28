@@ -100,3 +100,29 @@ def test_col_token_nell_ambiente_passa_solo_quello(monkeypatch):
     assert not bacheca.token_giusto("altro")
     assert not bacheca.token_giusto("")
     assert not bacheca.token_giusto(None)
+
+
+def test_i_gruppi_nuovi_entrano_anche_nella_vista_che_guardi():
+    bacheca.scrivi({**bacheca.vuota(), **un_gruppo("Primo")})
+    _, prima = bacheca.leggi()
+    corrente = prima["viste"][0]["id"]
+    prima["vista"] = corrente
+    bacheca.scrivi(prima, rev_attesa=1)
+
+    pezzi = un_gruppo("Dall'agente")
+    bacheca.unisci(pezzi)
+    _, dopo = bacheca.leggi()
+    vista = [v for v in dopo["viste"] if v["id"] == corrente][0]
+    assert pezzi["gruppi"][0]["id"] in vista["sel"].split(",")
+    assert len(vista["sel"].split(",")) == 2, "il gruppo di prima non si perde"
+
+
+def test_con_anche_qui_falso_la_vista_resta_com_era():
+    bacheca.scrivi({**bacheca.vuota(), **un_gruppo("Primo")})
+    _, prima = bacheca.leggi()
+    prima["vista"] = prima["viste"][0]["id"]
+    bacheca.scrivi(prima, rev_attesa=1)
+    bacheca.unisci(un_gruppo("Dall'agente"), anche_qui=False)
+    _, dopo = bacheca.leggi()
+    vista = [v for v in dopo["viste"] if v["id"] == prima["vista"]][0]
+    assert len(vista["sel"].split(",")) == 1

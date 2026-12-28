@@ -1,0 +1,157 @@
+/* La bacheca non vive piu' solo in questo browser: vive sul disco dello Sprite,
+   dove anche l'agente puo' scriverci.
+
+   Questo file sta davanti all'app e non la tocca: l'app continua a leggere e
+   scrivere in localStorage come ha sempre fatto. Qui si fa tre cose:
+
+   1. prima che l'app parta, si versano in localStorage i dati che il server ha
+      gia' messo nella pagina (lo <script id="bacheca-server">): cosi' la
+      bacheca si apre piena, senza aspettare una richiesta e senza ricaricare;
+   2. si guarda passare ogni setItem: quando l'app salva qualcosa, due secondi
+      dopo il salvataggio intero riparte verso il server;
+   3. ogni mezzo minuto si chiede al server se c'e' di nuovo. Se l'agente ha
+      scritto mentre guardavi, la pagina si ricarica da sola.
+
+   Chi scrive per ultimo vince. Con una bacheca di post-it, una persona sola e
+   un agente che aggiunge gruppi nuovi in fondo, e' il compromesso giusto:
+   fondere due versioni costerebbe piu' di quanto vale.
+
+   Stile ES5 in una IIFE, come l'app: stesso file, stesse regole. */
+(function () {
+  "use strict";
+
+  var NS = document.documentElement.getAttribute("data-spazio") || "";
+  var API = (document.documentElement.getAttribute("data-api") || "").replace(/\/+$/, "");
+  var CHIAVI = ["postit-gruppi", "postit-categorie", "postit-miei", "postit-viste"];
+  var ATTESA = 2000;          /* quanto si aspetta dopo l'ultimo tasto */
+  var GIRO = 30000;           /* ogni quanto si chiede al server */
+  var TOKEN = "stick-note-token";
+
+  var rev = 0, applicando = false, inArrivo = null, inVolo = false;
+
+  function leggi(k) { try { return localStorage.getItem(NS + k); } catch (e) { return null; } }
+  function scrivi(k, v) { try { localStorage.setItem(NS + k, v); } catch (e) {} }
+
+  /* ---- il token: arriva nell'indirizzo una volta e resta qui ---- */
+  var token = (function () {
+    var m = /[?&]token=([^&#]+)/.exec(location.search);
+    if (m) {
+      var t = decodeURIComponent(m[1]);
+      try { localStorage.setItem(TOKEN, t); } catch (e) {}
+      history.replaceState(null, "", location.pathname + location.hash);  /* via dalla barra */
+      return t;
+    }
+    try { return localStorage.getItem(TOKEN) || ""; } catch (e) { return ""; }
+  })();
+
+  function intestazioni() {
+    var h = { "content-type": "application/json" };
+    if (token) h.authorization = "Bearer " + token;
+    return h;
+  }
+
+  /* ---- da salvataggio v7 a localStorage ---- */
+  function applica(salvataggio) {
+    if (!salvataggio || typeof salvataggio !== "object") return;
+    applicando = true;
+    try {
+      scrivi("postit-gruppi", JSON.stringify(salvataggio.gruppi || []));
+      scrivi("postit-categorie", JSON.stringify(salvataggio.categorie || []));
+      scrivi("postit-miei", JSON.stringify(salvataggio.miei || []));
+      scrivi("postit-viste", JSON.stringify(salvataggio.viste || []));
+      if (salvataggio.vista) scrivi("postit-vista", salvataggio.vista);
+      scrivi("postit-versione", "4");   /* niente migrazione dei salvataggi vecchi */
+      scrivi("postit-esempi", "4");     /* i dati ci sono: non offrire l'onboarding */
+    } finally {
+      applicando = false;
+    }
+  }
+
+  /* ---- da localStorage a salvataggio v7 ---- */
+  function salvataggio() {
+    function arr(k) {
+      try { var v = JSON.parse(leggi(k) || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; }
+    }
+    return {
+      app: "stick-note", versione: 7,
+      gruppi: arr("postit-gruppi"), categorie: arr("postit-categorie"),
+      miei: arr("postit-miei"), immagini: {},
+      viste: arr("postit-viste"), vista: leggi("postit-vista") || ""
+    };
+    /* le immagini restano in IndexedDB, e restano qui: l'agente non ne fa, e
+       spedire avanti e indietro mezzo megabyte di base64 a ogni tasto no. */
+  }
+
+  /* ---- i dati che il server ha gia' messo nella pagina ---- */
+  (function () {
+    var el = document.getElementById("bacheca-server");
+    if (!el) return;
+    var dentro;
+    try { dentro = JSON.parse(el.textContent || "{}"); } catch (e) { return; }
+    if (typeof dentro.rev !== "number") return;
+    rev = dentro.rev;
+    if (rev > 0) applica(dentro.salvataggio);
+  })();
+
+  if (!API) return;   /* senza backend l'app resta quella di prima, e va bene cosi' */
+
+  /* ---- si guarda passare ogni salvataggio dell'app ---- */
+  var setItemVero = Storage.prototype.setItem;
+  Storage.prototype.setItem = function (k, v) {
+    setItemVero.call(this, k, v);
+    if (applicando || this !== localStorage) return;
+    if (String(k).indexOf(NS + "postit-") !== 0) return;
+    var nuda = String(k).slice(NS.length);
+    if (CHIAVI.indexOf(nuda) < 0 && nuda !== "postit-vista") return;
+    clearTimeout(inArrivo);
+    inArrivo = setTimeout(manda, ATTESA);
+  };
+
+  function manda(altroGiro) {
+    inArrivo = null;        /* il timer e' scattato: da qui in poi non c'e' piu' nulla in attesa */
+    if (inVolo) { inArrivo = setTimeout(manda, ATTESA); return; }
+    inVolo = true;
+    fetch(API + "/api/bacheca", {
+      method: "POST", headers: intestazioni(),
+      body: JSON.stringify({ rev: rev, salvataggio: salvataggio() })
+    }).then(function (r) {
+      if (r.status === 409) {
+        return r.json().then(function (d) {
+          rev = (d && d.detail && d.detail.rev) || rev;   /* l'agente ha scritto: riprovo da li' */
+          inVolo = false;
+          if (!altroGiro) manda(true);
+        });
+      }
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json().then(function (d) { rev = d.rev; inVolo = false; });
+    }).catch(function () {
+      inVolo = false;        /* niente rete: il prossimo salvataggio riprova */
+    });
+  }
+
+  /* ---- e ogni tanto si guarda se e' arrivato qualcosa ---- */
+  function sta_scrivendo() {
+    var a = document.activeElement;
+    if (!a) return false;
+    var t = (a.tagName || "").toLowerCase();
+    return t === "input" || t === "textarea" || a.isContentEditable;
+  }
+
+  function controlla() {
+    if (document.hidden || inVolo || inArrivo) return;
+    fetch(API + "/api/bacheca", { headers: intestazioni() }).then(function (r) {
+      return r.ok ? r.json() : null;
+    }).then(function (d) {
+      if (!d || typeof d.rev !== "number" || d.rev <= rev) return;
+      if (sta_scrivendo()) return;          /* non si ricarica sotto le dita di nessuno */
+      rev = d.rev;
+      applica(d.salvataggio);
+      location.reload();                    /* l'app rilegge tutto all'avvio */
+    }).catch(function () {});
+  }
+
+  setInterval(controlla, GIRO);
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) controlla();      /* torni sulla scheda: guarda subito */
+  });
+})();

@@ -1,0 +1,74 @@
+"""Costruisce sito/index.html: la bacheca del sottomodulo piu' la sincronizzazione.
+
+La bacheca non si tocca. Si prende quella gia' costruita dentro il sottomodulo
+(bacheca/dist/stick-note.html, con il suo esempio incorporato) e le si mettono
+davanti due cose:
+
+  - uno <script type="application/json" id="bacheca-server">, che il server
+    riempie con la bacheca vera quando serve la pagina: cosi' si apre gia'
+    piena, senza aspettare nessuna richiesta;
+  - web/sincronizza.js, che versa quei dati in localStorage prima che l'app
+    parta, e da li' in poi tiene insieme pagina e server.
+
+Si aggiunge anche data-api sull'<html>, che e' il modo che l'app ha sempre
+avuto per sapere dov'e' il backend.
+
+    python costruisci.py                      (prende API dall'ambiente)
+    python costruisci.py --api https://...
+"""
+
+import argparse
+import html as _html
+import os
+import sys
+from pathlib import Path
+
+RADICE = Path(__file__).resolve().parent
+SORGENTE = RADICE / "bacheca" / "dist" / "stick-note.html"
+SINCRONIZZA = RADICE / "web" / "sincronizza.js"
+FUORI = RADICE / "sito" / "index.html"
+
+SEGNAPOSTO = '<script type="application/json" id="bacheca-server">{"rev":0}</script>'
+
+
+def costruisci(api=""):
+    if not SORGENTE.exists():
+        raise SystemExit("manca {}: il sottomodulo non c'e' o non e' stato costruito\n"
+                         "prova: git submodule update --init --recursive".format(SORGENTE))
+    pagina = SORGENTE.read_text(encoding="utf-8")
+    js = SINCRONIZZA.read_text(encoding="utf-8")
+
+    if "data-api=" in pagina.split(">", 1)[0] + pagina.split("<html", 1)[-1].split(">", 1)[0]:
+        raise SystemExit("la pagina ha gia' un data-api: non la tocco")
+    if "<html" not in pagina:
+        raise SystemExit("questa non sembra una pagina HTML")
+
+    # data-api sull'<html>, come l'app se l'aspetta
+    testa = pagina.index("<html")
+    fine = pagina.index(">", testa)
+    pagina = (pagina[:fine] + ' data-api="{}"'.format(_html.escape(api, quote=True))
+              + pagina[fine:])
+
+    # i due script, subito dopo il primo (quello del tema): prima che l'app parta
+    taglio = pagina.index("</script>") + len("</script>")
+    pagina = (pagina[:taglio] + "\n" + SEGNAPOSTO + "\n<script>\n" + js + "\n</script>"
+              + pagina[taglio:])
+
+    FUORI.parent.mkdir(parents=True, exist_ok=True)
+    FUORI.write_text(pagina, encoding="utf-8")
+    return FUORI
+
+
+def main():
+    p = argparse.ArgumentParser(description="costruisce sito/index.html")
+    p.add_argument("--api", default=os.environ.get("API", ""),
+                   help="dov'e' il backend; vuoto = la pagina resta senza backend")
+    a = p.parse_args()
+    fuori = costruisci(a.api)
+    print("scritto {} ({:.0f} kB){}".format(
+        fuori, fuori.stat().st_size / 1024,
+        ", API " + a.api if a.api else ", senza backend"))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

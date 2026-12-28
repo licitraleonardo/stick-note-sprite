@@ -100,20 +100,33 @@ def scrivi(salvataggio, rev_attesa=None):
         return nuova
 
 
-def unisci(pezzi):
+def unisci(pezzi, anche_qui=True):
     """Appende alla bacheca i pezzi che arrivano dal convertitore.
 
     Gruppi, categorie, stick e viste nuovi si aggiungono in fondo: gli id sono
     appena stati inventati, quindi non si scontrano con niente. Torna
     (rev, quanti stick).
+
+    anche_qui: i gruppi nuovi entrano anche nella vista che stai guardando, in
+    coda ai filtri. Hanno gia' la loro vista, ma se l'agente scrive mentre sei
+    davanti alla bacheca, la roba nuova deve comparire dove guardi tu, non in
+    una vista che devi andare a cercare.
     """
     with _serratura:
         rev, salvataggio = leggi()
+        corrente = salvataggio.get("vista") or ""
         for chiave in ("gruppi", "categorie", "miei", "viste"):
             dentro = salvataggio.get(chiave)
             if not isinstance(dentro, list):
                 dentro = []
             salvataggio[chiave] = dentro + list(pezzi.get(chiave) or [])
+        if anche_qui and corrente:
+            nuovi = [g["id"] for g in (pezzi.get("gruppi") or [])]
+            for v in salvataggio["viste"]:
+                if v.get("id") != corrente:
+                    continue
+                dentro = [x for x in str(v.get("sel") or "").split(",") if x]
+                v["sel"] = ",".join(dentro + [g for g in nuovi if g not in dentro])
         if not salvataggio.get("vista") and salvataggio["viste"]:
             salvataggio["vista"] = salvataggio["viste"][0]["id"]
         salvataggio.setdefault("app", "stick-note")
