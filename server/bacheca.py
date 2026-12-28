@@ -188,6 +188,12 @@ def unisci(pezzi, anche_qui=True):
             if not isinstance(dentro, list):
                 dentro = []
             salvataggio[chiave] = dentro + list(pezzi.get(chiave) or [])
+        if not corrente and salvataggio["viste"]:
+            # bacheca appena nata: la prima vista diventa quella che si apre.
+            # Va scelta prima di allargarla, o al primo giro resta a mostrare
+            # un gruppo solo e l'app le mette in titolo i nomi di quelli dentro.
+            corrente = salvataggio["viste"][0]["id"]
+            salvataggio["vista"] = corrente
         if anche_qui and corrente:
             nuovi = toccati          # anche i gruppi riusati: la roba nuova sta li'
             for v in salvataggio["viste"]:
@@ -195,8 +201,6 @@ def unisci(pezzi, anche_qui=True):
                     continue
                 dentro = [x for x in str(v.get("sel") or "").split(",") if x]
                 v["sel"] = ",".join(dentro + [g for g in nuovi if g not in dentro])
-        if not salvataggio.get("vista") and salvataggio["viste"]:
-            salvataggio["vista"] = salvataggio["viste"][0]["id"]
         salvataggio.setdefault("app", "stick-note")
         salvataggio["versione"] = 7
         valida(salvataggio)

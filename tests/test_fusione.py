@@ -113,3 +113,30 @@ def test_la_bacheca_resta_valida_dopo_tanti_giri():
     bacheca.valida(s)                              # alza NonValido se qualcosa non torna
     assert conta() == {"gruppi": 1, "categorie": 1, "stick": 6, "viste": 1}
     assert all(m["grp"] == s["gruppi"][0]["id"] for m in s["miei"])
+
+
+def test_la_vista_che_si_apre_mostra_tutti_i_gruppi():
+    """Se la vista corrente ne mostra solo una parte, l'app le mette in titolo
+    i nomi dei gruppi dentro: con cinque gruppi diventa una riga illeggibile."""
+    bacheca.unisci(giro("Lavoro", ["Uno"]))
+    bacheca.unisci(giro("Casa", ["Due"]))
+    bacheca.unisci(giro("Studio", ["Tre"]))
+
+    _, s = bacheca.leggi()
+    corrente = [v for v in s["viste"] if v["id"] == s["vista"]]
+    assert corrente, "una vista corrente ci deve essere"
+    dentro = [x for x in corrente[0]["sel"].split(",") if x]
+    assert sorted(dentro) == sorted(g["id"] for g in s["gruppi"])
+
+
+def test_anche_il_primo_giro_finisce_nella_vista_corrente():
+    pezzi = converti.bozza_a_v7({"gruppi": [
+        {"nome": "Uno", "categorie": [], "postit": [
+            {"titolo": "a", "descrizione": "prima", "categoria": "", "sezioni": [], "fonti": []}]},
+        {"nome": "Due", "categorie": [], "postit": [
+            {"titolo": "b", "descrizione": "seconda", "categoria": "", "sezioni": [], "fonti": []}]},
+    ], "viste": []})
+    bacheca.unisci(pezzi)
+    _, s = bacheca.leggi()
+    corrente = [v for v in s["viste"] if v["id"] == s["vista"]][0]
+    assert len([x for x in corrente["sel"].split(",") if x]) == 2
