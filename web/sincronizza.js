@@ -183,12 +183,12 @@
         if (!d || !d.acceso) return;        /* nessun accesso collegato: niente pulsante */
         var stile = document.createElement("style");
         stile.textContent =
-          "#sn-accesso{position:fixed;left:12px;bottom:12px;z-index:60;" +
+          "#sn-accesso{position:fixed;left:12px;bottom:58px;z-index:60;" +
           "font:inherit;font-size:13px;padding:7px 13px;border-radius:999px;" +
           "cursor:pointer;color:var(--fg,#23211C);background:var(--chip,#fff);" +
           "border:1px solid var(--line,#ddd);box-shadow:0 1px 6px rgba(0,0,0,.14)}" +
           "#sn-accesso:hover{filter:brightness(1.06)}" +
-          "@media(max-width:420px){#sn-accesso{bottom:76px}}";   /* sul telefono i comandi stanno in basso */
+          "@media(max-width:420px){#sn-accesso{bottom:118px}}";  /* sul telefono i comandi stanno in basso */
         document.head.appendChild(stile);
 
         var b = document.createElement("button");
