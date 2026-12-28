@@ -22,11 +22,15 @@ from fastapi import Body, Header, HTTPException, Request             # noqa: E40
 from fastapi.responses import HTMLResponse, JSONResponse              # noqa: E402
 from fastapi.staticfiles import StaticFiles                          # noqa: E402
 
-from . import agente, bacheca, box, deepgram, promemoria             # noqa: E402
+from . import agente, bacheca, box, deepgram, detta, promemoria      # noqa: E402
 
 # trascrivi= e' un parametro che crea_app ha sempre avuto, nato per i test:
 # qui ci passiamo Deepgram e il sottomodulo non se ne accorge nemmeno.
-app = crea_app(trascrivi=deepgram.trascrivi if deepgram.disponibile() else None)
+app = crea_app(
+    trascrivi=deepgram.trascrivi if deepgram.disponibile() else None,
+    # il microfono della pagina: il browser parla come sempre, dietro c'e' Deepgram
+    detta_apri=detta.connetti if deepgram.disponibile() else None,
+)
 promemoria.applica()        # anche una cosa da fare merita il suo stick
 SITO = RADICE / "sito"
 # le rotte che costano soldi: con un indirizzo pubblico, senza token qui
