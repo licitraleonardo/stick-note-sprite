@@ -166,4 +166,43 @@
   document.addEventListener("visibilitychange", function () {
     if (!document.hidden) controlla();      /* torni sulla scheda: guarda subito */
   });
+
+  /* ============ ENTRA / ESCI ============
+     Il pulsante sta qui e non nell'app: la bacheca non sa cosa sia un
+     utente, e deve restare una pagina che funziona da sola aperta da un
+     file. Chi non ha un accesso collegato non vede niente di tutto
+     questo. */
+  function bottone() {
+    fetch("/api/io").then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d || !d.acceso) return;        /* nessun accesso collegato: niente pulsante */
+        var stile = document.createElement("style");
+        stile.textContent =
+          "#sn-accesso{position:fixed;right:12px;bottom:12px;z-index:60;" +
+          "font:inherit;font-size:13px;padding:7px 13px;border-radius:999px;" +
+          "cursor:pointer;color:var(--txt,#222);background:var(--chip,#fff);" +
+          "border:1px solid var(--line,#ddd);box-shadow:0 1px 6px rgba(0,0,0,.14)}" +
+          "#sn-accesso:hover{filter:brightness(1.06)}" +
+          "@media(max-width:420px){#sn-accesso{bottom:76px}}";
+        document.head.appendChild(stile);
+
+        var b = document.createElement("button");
+        b.id = "sn-accesso";
+        b.type = "button";
+        b.textContent = d.dentro ? "Esci" : "Entra";
+        b.addEventListener("click", function () {
+          if (!d.dentro) { location.href = "/api/entra"; return; }
+          b.disabled = true;
+          fetch("/api/esci", {method: "POST"})
+            .then(function () { location.href = "/"; })
+            .catch(function () { b.disabled = false; });
+        });
+        document.body.appendChild(b);
+      }).catch(function () {});
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bottone);
+  } else {
+    bottone();
+  }
 })();
