@@ -274,3 +274,30 @@ def test_un_iscritto_puo_svegliare_l_agente_senza_token(c, monkeypatch):
     assert c.post("/api/giro").status_code == 401
     entra_come(c, monkeypatch, "user_cc")
     assert c.post("/api/giro").status_code != 401
+
+
+def test_il_link_di_casa_col_token_nell_indirizzo_apre_la_bacheca(c, monkeypatch):
+    """Il JS che raccoglieva il token sta nella pagina che ora non si vede piu'."""
+    acceso(monkeypatch)
+    monkeypatch.delenv("SENZA_TOKEN", raising=False)
+    monkeypatch.setenv("TOKEN", "unsegreto")
+    r = c.get("/?token=unsegreto", follow_redirects=False)
+    assert r.status_code == 302 and r.headers["location"] == "/"
+    assert "stick-note-token" in r.headers.get("set-cookie", "")
+    assert "Sign in" not in c.get("/").text          # il cookie basta, da qui in poi
+
+
+def test_un_token_sbagliato_nell_indirizzo_non_apre_niente(c, monkeypatch):
+    acceso(monkeypatch)
+    monkeypatch.delenv("SENZA_TOKEN", raising=False)
+    monkeypatch.setenv("TOKEN", "unsegreto")
+    assert "Sign in" in c.get("/?token=provaci", follow_redirects=False).text
+
+
+def test_il_token_non_resta_nella_barra(c, monkeypatch):
+    """Un indirizzo con dentro un segreto si copia, si manda, resta nei log."""
+    acceso(monkeypatch)
+    monkeypatch.delenv("SENZA_TOKEN", raising=False)
+    monkeypatch.setenv("TOKEN", "unsegreto")
+    assert "token" not in c.get("/?token=unsegreto",
+                                follow_redirects=False).headers["location"]

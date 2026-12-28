@@ -341,7 +341,7 @@ def stato_giro():
 
 
 @app.get("/", response_class=HTMLResponse)
-def pagina(request: Request):
+def pagina(request: Request, token: str = ""):
     """La bacheca, con dentro gia' i dati.
 
     Invece di far partire l'app vuota e poi riempirla con una richiesta, il
@@ -353,6 +353,18 @@ def pagina(request: Request):
     l'agente da Box.
     """
     utente = chi_sei(request)
+
+    # Il link di casa porta il token nell'indirizzo. Prima lo raccoglieva il
+    # JS della bacheca, ma ora quella pagina non la vede chi non e' ancora
+    # nessuno: va raccolto qui, prima. Si mette nel cookie e si rimanda a
+    # un indirizzo pulito, cosi' il token non resta nella barra, nella
+    # cronologia e in qualsiasi log ci sia in mezzo.
+    if token and bacheca.token_giusto(token):
+        r = RedirectResponse("/", status_code=302)
+        r.set_cookie(COOKIE, token, max_age=31536000, samesite="strict",
+                     secure=_sicuro(request), path="/")
+        return r
+
     if not utente and workos.disponibile() and not bacheca.token_giusto(
             request.cookies.get(COOKIE, "")):
         return HTMLResponse(benvenuto.pagina(), headers={"cache-control": "no-store"})
