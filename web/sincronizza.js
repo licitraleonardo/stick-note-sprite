@@ -105,7 +105,12 @@
     if (rev > 0) applica(dentro.salvataggio);
   })();
 
-  if (!API) return;   /* senza backend l'app resta quella di prima, e va bene cosi' */
+  /* Con data-api vuoto si parla con il server che ha servito questa pagina:
+     e' il caso normale, perche' la bacheca e il backend stanno sullo stesso
+     indirizzo e gli URL relativi bastano. Si smette solo quando un server non
+     c'e' proprio - la pagina aperta da un file - e li' l'app resta quella di
+     sempre, che e' il punto di Stick Note. */
+  if (!API && location.protocol.indexOf("http") !== 0) return;
 
   /* ---- si guarda passare ogni salvataggio dell'app ---- */
   var setItemVero = Storage.prototype.setItem;
@@ -178,12 +183,12 @@
         if (!d || !d.acceso) return;        /* nessun accesso collegato: niente pulsante */
         var stile = document.createElement("style");
         stile.textContent =
-          "#sn-accesso{position:fixed;right:12px;bottom:12px;z-index:60;" +
+          "#sn-accesso{position:fixed;left:12px;bottom:12px;z-index:60;" +
           "font:inherit;font-size:13px;padding:7px 13px;border-radius:999px;" +
           "cursor:pointer;color:var(--txt,#222);background:var(--chip,#fff);" +
           "border:1px solid var(--line,#ddd);box-shadow:0 1px 6px rgba(0,0,0,.14)}" +
           "#sn-accesso:hover{filter:brightness(1.06)}" +
-          "@media(max-width:420px){#sn-accesso{bottom:76px}}";
+          "@media(max-width:420px){#sn-accesso{bottom:76px}}";   /* sul telefono i comandi stanno in basso */
         document.head.appendChild(stile);
 
         var b = document.createElement("button");
