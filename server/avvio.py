@@ -22,8 +22,8 @@ from fastapi import Body, Header, HTTPException, Request             # noqa: E40
 from fastapi.responses import HTMLResponse, JSONResponse, Response    # noqa: E402
 from fastapi.staticfiles import StaticFiles                          # noqa: E402
 
-from . import (agente, bacheca, box, deepgram, detta,                # noqa: E402
-               promemoria, quota_disco)
+from . import (agente, avvisi, bacheca, box, deepgram, detta,        # noqa: E402
+               promemoria, quota_disco, resend)
 
 # trascrivi= e' un parametro che crea_app ha sempre avuto, nato per i test:
 # qui ci passiamo Deepgram e il sottomodulo non se ne accorge nemmeno.
@@ -40,7 +40,8 @@ _gia_speso = quota_disco.attacca(app.state.quota, bacheca.CARTELLA / "quota.json
 SITO = RADICE / "sito"
 # le rotte che costano soldi: con un indirizzo pubblico, senza token qui
 # chiunque passi di qua puo' far spendere la chiave di qualcun altro
-A_PAGAMENTO = ("/api/onboarding", "/api/ingest", "/api/nota", "/api/giro", "/api/dettatura")
+A_PAGAMENTO = ("/api/onboarding", "/api/ingest", "/api/nota", "/api/giro",
+               "/api/dettatura", "/api/avvisi")
 PAGINA = SITO / "index.html"
 SEGNAPOSTO = '<script type="application/json" id="bacheca-server">{"rev":0}</script>'
 
@@ -73,6 +74,22 @@ def leggi_bacheca():
 
 
 COOKIE = "stick-note-token"
+
+
+@app.post("/api/avvisi")
+def manda_avvisi():
+    """I promemoria scaduti diventano un'email.
+
+    La chiama l'automation insieme al giro, ma si puo' anche a mano: due
+    chiamate di fila non mandano due email, perche' quello che e' stato
+    avvisato resta scritto.
+    """
+    if not resend.disponibile():
+        return {"mandati": 0, "motivo": "nessuna email collegata"}
+    try:
+        return avvisi.giro()
+    except resend.ErroreEmail as e:
+        raise HTTPException(502, "l'email non parte: {}".format(e))
 
 
 @app.get("/api/fonte/{fid}")

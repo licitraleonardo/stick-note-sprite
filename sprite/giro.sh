@@ -23,6 +23,11 @@ while [ $i -lt 30 ]; do
   sleep 2
 done
 
+# i promemoria scaduti: non c'entrano con Box, quindi prima e senza
+# fermarsi se falliscono. Un'email che non parte non deve bloccare il giro.
+AV=$(curl -fsS -X POST "$A/api/avvisi" -H "authorization: Bearer $T" || echo "avvisi: niente")
+echo "$AV"
+
 if ! curl -fsS -X POST "$A/api/giro" \
      -H "authorization: Bearer $T" \
      -H "content-type: application/json" -d "{}" > /dev/null; then
