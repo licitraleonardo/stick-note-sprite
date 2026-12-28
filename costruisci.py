@@ -91,10 +91,11 @@ def main():
     p.add_argument("--cerca", default=os.environ.get("CERCA", "/api/cerca"),
                    help="dove chiedere la ricerca per senso; vuoto = solo per lettere")
     a = p.parse_args()
-    fuori = costruisci(a.api, a.cerca)
+    api = api_di_casa() if a.api is None else a.api
+    fuori = costruisci(api, a.cerca)
     print("scritto {} ({:.0f} kB){}".format(
         fuori, fuori.stat().st_size / 1024,
-        ", API " + a.api if a.api else ", senza backend")
+        ", API " + api if api else ", senza backend")
         + (", ricerca per senso" if a.cerca else ""))
 
 
