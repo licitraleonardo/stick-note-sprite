@@ -42,6 +42,9 @@ while [ $i -lt 90 ]; do
   case "$S" in
     *'"in_corso":false'*)
       echo "$S"
+      # gli stick nuovi diventano cercabili per senso. Se non riesce,
+      # pazienza: si rifa' al giro dopo, e la bacheca e' gia' a posto.
+      curl -fsS -X POST "$A/api/indicizza" -H "authorization: Bearer $T" || echo "indice: non aggiornato"
       exit 0
       ;;
   esac

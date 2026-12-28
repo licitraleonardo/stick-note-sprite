@@ -23,7 +23,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, Response    # noqa: E4
 from fastapi.staticfiles import StaticFiles                          # noqa: E402
 
 from . import (agente, avvisi, bacheca, box, deepgram, detta,        # noqa: E402
-               promemoria, quota_disco, resend)
+               pinecone, promemoria, quota_disco, resend, ricerca)
 
 # trascrivi= e' un parametro che crea_app ha sempre avuto, nato per i test:
 # qui ci passiamo Deepgram e il sottomodulo non se ne accorge nemmeno.
@@ -41,7 +41,7 @@ SITO = RADICE / "sito"
 # le rotte che costano soldi: con un indirizzo pubblico, senza token qui
 # chiunque passi di qua puo' far spendere la chiave di qualcun altro
 A_PAGAMENTO = ("/api/onboarding", "/api/ingest", "/api/nota", "/api/giro",
-               "/api/dettatura", "/api/avvisi")
+               "/api/dettatura", "/api/avvisi", "/api/indicizza")
 PAGINA = SITO / "index.html"
 SEGNAPOSTO = '<script type="application/json" id="bacheca-server">{"rev":0}</script>'
 
@@ -74,6 +74,33 @@ def leggi_bacheca():
 
 
 COOKIE = "stick-note-token"
+
+
+@app.get("/api/cerca")
+def cerca(q: str = "", n: int = ricerca.QUANTI):
+    """Gli stick che c'entrano con quello che hai scritto, per senso.
+
+    Si legge senza token come la bacheca: cercare e' guardare. Senza
+    Pinecone collegato torna una lista vuota, e la ricerca dell'app
+    resta quella di sempre.
+    """
+    if not pinecone.disponibile():
+        return {"trovati": [], "motivo": "nessuna ricerca collegata"}
+    try:
+        return {"trovati": ricerca.cerca(q, quanti=max(1, min(int(n), 20)))}
+    except pinecone.ErroreRicerca as e:
+        raise HTTPException(502, "la ricerca non risponde: {}".format(e))
+
+
+@app.post("/api/indicizza")
+def indicizza(corpo: dict = Body(default={})):
+    """Mette in pari l'indice con la bacheca. La chiama l'automation."""
+    if not pinecone.disponibile():
+        return {"rifatti": 0, "motivo": "nessuna ricerca collegata"}
+    try:
+        return ricerca.indicizza(tutto=bool(corpo.get("tutto")))
+    except pinecone.ErroreRicerca as e:
+        raise HTTPException(502, "l'indice non si aggiorna: {}".format(e))
 
 
 @app.post("/api/avvisi")
