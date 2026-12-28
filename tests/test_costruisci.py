@@ -82,3 +82,37 @@ def test_dirlo_a_mano_vince_sempre(fatta, monkeypatch, tmp_path):
     monkeypatch.setattr(bacheca, "CARTELLA", tmp_path)
     conf.scrivi({"BACHECA_URL": "https://trovato.example"})
     assert 'data-api="https://detto.example"' in apertura(fatta(api="https://detto.example"))
+
+
+# ---------- le parole che mette questo repo ----------
+
+def _sincronizza():
+    import pathlib
+    return (pathlib.Path(__file__).resolve().parent.parent / "web" / "sincronizza.js").read_text(encoding="utf-8")
+
+
+def test_le_due_lingue_dicono_le_stesse_cose():
+    """Una voce tradotta a meta' non da' errore: da' "undefined" sullo schermo."""
+    import re
+    blocco = re.search(r"var DETTO = \{(.*?)\n  \};", _sincronizza(), re.S).group(1)
+    meta = blocco.split("en: {", 1)
+    chiavi = lambda b: set(re.findall(r"(\w+):", b))
+    it, en = chiavi(meta[0].replace("it: {", "")), chiavi(meta[1])
+    assert it == en, "non dicono le stesse cose: {}".format(it ^ en)
+
+
+def test_la_lingua_si_guarda_quando_serve_non_prima():
+    """Questo file gira prima dell'app, e la lingua sull'<html> la scrive l'app:
+    letta all'avvio sarebbe sempre quella scritta a mano nella pagina."""
+    js = _sincronizza()
+    assert "function parole()" in js
+    assert "var PAROLE =" not in js, "la lingua va guardata al momento di scrivere"
+
+
+def test_non_e_rimasta_una_parola_italiana_in_vista():
+    import re
+    js = _sincronizza()
+    blocco = re.search(r"var DETTO = \{.*?\n  \};", js, re.S).group(0)
+    fuori = js.replace(blocco, "")
+    for parola in ('"Entra"', '"Esci"', '"letture"', '"appunti"'):
+        assert parola not in fuori, "{} e' scritta fuori dalle due lingue".format(parola)

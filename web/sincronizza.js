@@ -199,7 +199,7 @@
         var b = document.createElement("button");
         b.id = "sn-accesso";
         b.type = "button";
-        b.textContent = d.dentro ? "Esci" : "Entra";
+        b.textContent = parole()[d.dentro ? "esci" : "entra"];
         b.addEventListener("click", function () {
           if (!d.dentro) { location.href = "/api/entra"; return; }
           b.disabled = true;
@@ -210,16 +210,39 @@
         document.body.appendChild(b);
       }).catch(function () {});
   }
+  /* Le quattro parole che mette questo file - il pulsante e la riga delle
+     prove - non stanno nel dizionario dell'app, che e' dentro la pagina e
+     noi non la tocchiamo. Quindi stanno qui, nelle stesse due lingue, e
+     seguono quella che l'app ha scritto sull'<html>. */
+  var DETTO = {
+    it: {entra: "Entra", esci: "Esci",
+         prove: {ingest: "letture", nota: "appunti", dettatura: "dettature",
+                 onboarding: "bacheche"},
+         resta: "Quello che resta oggi. Si ricarica a mezzanotte.",
+         finita: "Il tetto di spesa di oggi e' stato raggiunto"},
+    en: {entra: "Sign in", esci: "Sign out",
+         prove: {ingest: "files", nota: "notes", dettatura: "dictations",
+                 onboarding: "boards"},
+         resta: "What is left today. It fills back up at midnight.",
+         finita: "Today's spending cap has been reached"}
+  };
+  /* Si guarda al momento di scrivere, non adesso: questo file gira prima
+     dell'app, e la lingua sull'<html> la scrive l'app. Letta troppo presto
+     sarebbe sempre quella scritta a mano nella pagina. */
+  function parole(){
+    return DETTO[document.documentElement.getAttribute("lang") === "it" ? "it" : "en"];
+  }
+
   /* ---- quanto puoi ancora far lavorare l'agente, oggi ----
      Le cose che costano hanno un tetto per persona. Dirlo dopo, quando
      non parte piu' niente, sarebbe scortese: si dice prima, piccolo, e
      la voce finita diventa rossa. */
-  var NOMI = {ingest: "letture", nota: "appunti", dettatura: "dettature",
-              onboarding: "bacheche"};
+
   function quanto() {
     fetch("/api/quanto").then(function (r) { return r.ok ? r.json() : null; })
       .then(function (d) {
         if (!d || !d.prove) return;
+        var P = parole(), NOMI = P.prove;
         var riga = document.createElement("div");
         riga.id = "sn-quanto";
         var pezzi = [];
@@ -230,9 +253,7 @@
                      p.restano + " " + NOMI[t] + "</span>");
         });
         riga.innerHTML = pezzi.join(" · ");
-        riga.title = d.spesa.finita
-          ? "Il tetto di spesa di oggi e' stato raggiunto"
-          : "Quello che resta oggi. Si ricarica a mezzanotte.";
+        riga.title = d.spesa.finita ? P.finita : P.resta;
         document.body.appendChild(riga);
       }).catch(function () {});
   }
