@@ -63,9 +63,19 @@ def test_un_giro_mette_gli_stick_nella_bacheca():
     bacheca.valida(salvataggio)
 
 
-def test_il_gruppo_prende_il_nome_del_giorno():
+def test_il_nome_che_sceglie_il_modello_resta():
+    """L'etichetta col giorno non sovrascrive il nome del modello: e' con quel
+    nome che il giro dopo ritrova il gruppo invece di rifarne uno uguale."""
     with box_finto() as c:
         esito = agente.giro(grafo=GrafoFinto(), cliente=c, etichetta="Da Box - 28 dicembre")
+    assert esito["gruppi"] == [BOZZA["gruppi"][0]["nome"]]
+
+
+def test_il_giorno_fa_da_nome_quando_il_modello_non_ne_ha_uno():
+    senza = {"bozza": {"gruppi": [{**BOZZA["gruppi"][0], "nome": "Generale"}], "viste": []},
+             "costo": 0.1}
+    with box_finto() as c:
+        esito = agente.giro(grafo=GrafoFinto(senza), cliente=c, etichetta="Da Box - 28 dicembre")
     assert esito["gruppi"] == ["Da Box - 28 dicembre"]
 
 
@@ -112,7 +122,7 @@ def test_al_secondo_giro_il_modello_sa_cosa_c_e_gia():
     with box_finto(dopo) as c:
         agente.giro(grafo=secondo, cliente=c)
     gruppi = secondo.stato["contesto"]
-    assert [g["nome"] for g in gruppi] == [agente.etichetta_di_oggi()]
+    assert [g["nome"] for g in gruppi] == [BOZZA["gruppi"][0]["nome"]]
     assert gruppi[0]["categorie"], "con le sue categorie"
     assert gruppi[0]["titoli"], "e i titoli che ci sono gia'"
 

@@ -57,14 +57,23 @@ def test_le_categorie_e_gli_stick_puntano_al_loro_gruppo():
         assert m["cat"] == "mio" or m["cat"] in categorie
 
 
-def test_l_etichetta_diventa_il_nome_del_gruppo():
+def test_il_nome_del_modello_batte_l_etichetta():
+    """Se il modello ha scelto un nome, quello resta: e' con quel nome che il
+    giro dopo riconosce il gruppo e ci scrive dentro invece di rifarlo."""
     bozza = {"gruppi": [BOZZA["gruppi"][0]], "viste": []}
     pezzi = converti.bozza_a_v7(bozza, etichetta="Da Box - 28 dicembre")
-    assert pezzi["gruppi"][0]["name"] == "Da Box - 28 dicembre"
+    assert pezzi["gruppi"][0]["name"] == BOZZA["gruppi"][0]["nome"]
+
+
+def test_l_etichetta_salva_il_gruppo_senza_nome():
+    for vuoto in ("", "   ", "Generale", "appunti", "VARIE"):
+        bozza = {"gruppi": [{**BOZZA["gruppi"][0], "nome": vuoto}], "viste": []}
+        pezzi = converti.bozza_a_v7(bozza, etichetta="Da Box - 28 dicembre")
+        assert pezzi["gruppi"][0]["name"] == "Da Box - 28 dicembre", vuoto
 
 
 def test_l_etichetta_sta_in_trenta_caratteri():
-    bozza = {"gruppi": [BOZZA["gruppi"][0]], "viste": []}
+    bozza = {"gruppi": [{**BOZZA["gruppi"][0], "nome": ""}], "viste": []}
     pezzi = converti.bozza_a_v7(bozza, etichetta="Un nome lunghissimo che non ci sta di sicuro")
     assert len(pezzi["gruppi"][0]["name"]) <= 30
 

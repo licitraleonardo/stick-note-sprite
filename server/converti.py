@@ -87,13 +87,19 @@ def sembra_lista(corpo):
     return len(righe) > 1 and all(re.match(r"^\s*[-*\u2022]\s+\S", r) for r in righe)
 
 
+GENERICI = ("", "generale", "generico", "appunti", "note", "varie", "altro",
+            "documenti", "senza nome", "file", "miscellanea")
+
+
 def bozza_a_v7(bozza, etichetta=None):
     """Torna {gruppi, categorie, miei, viste}, pronti da unire alla bacheca.
 
-    etichetta: come si chiamera' il gruppo nuovo, per esempio
-    "Da Box - 27 dicembre". Vale solo se la bozza ha un gruppo solo: quando ne
-    ha piu' d'uno i loro nomi dicono gia' di cosa parlano, e un prefisso uguale
-    per tutti li taglierebbe soltanto (trenta caratteri e' il massimo).
+    etichetta: un nome di ripiego, per esempio "Da Box - 28 dicembre". Si usa
+    solo se il modello non ne ha trovato uno suo, e solo quando il gruppo e'
+    uno: il nome che sceglie lui dice di cosa si parla, e soprattutto gli
+    permette di riusare un gruppo che esiste gia' (il contesto glieli passa).
+    Sovrascriverlo con la data, come si faceva prima, significava buttare via
+    quel lavoro e ritrovarsi ogni giro con un gruppo nuovo uguale al vecchio.
     """
     bozza = bozza if isinstance(bozza, dict) else {}
     dentro = bozza.get("gruppi")
@@ -103,7 +109,9 @@ def bozza_a_v7(bozza, etichetta=None):
     visti = {}
 
     for g in dentro:
-        nome = taglia(etichetta if etichetta and len(dentro) == 1 else g.get("nome"), 30)
+        nome = taglia(g.get("nome"), 30)
+        if etichetta and len(dentro) == 1 and norm(nome) in GENERICI:
+            nome = taglia(etichetta, 30)           # il modello non ha saputo dargliene uno
         if not nome or norm(nome) in visti:
             continue                                   # nomi doppi: tengo il primo
         gid = uid("g")
