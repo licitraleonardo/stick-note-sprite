@@ -1,3 +1,4 @@
+import pytest
 """La pagina che finisce online: cosa le viene attaccato addosso."""
 
 import sys
@@ -118,18 +119,35 @@ def test_non_e_rimasta_una_parola_italiana_in_vista():
         assert parola not in fuori, "{} e' scritta fuori dalle due lingue".format(parola)
 
 
-def test_la_trascrizione_non_segue_piu_la_lingua_del_servizio(monkeypatch):
+@pytest.fixture
+def ricarica_deepgram():
+    """Ricaricare un modulo lo lascia ricaricato anche per i test dopo.
+
+    Senza il giro di ritorno, il test che impone il francese lo lasciava
+    acceso e il test della richiesta, piu' avanti, trovava language=fr.
+    """
+    import importlib
+    import os
+    from server import deepgram
+    CHIAVI = ("DEEPGRAM_LINGUA", "DEEPGRAM_LINGUA_FORZATA")
+
+    def con(**env):
+        for k in CHIAVI:
+            os.environ.pop(k, None)
+        os.environ.update(env)
+        return importlib.reload(deepgram)
+
+    yield con
+    for k in CHIAVI:
+        os.environ.pop(k, None)
+    importlib.reload(deepgram)
+
+
+def test_la_trascrizione_non_segue_piu_la_lingua_del_servizio(ricarica_deepgram):
     """DEEPGRAM_LINGUA=it e' rimasta nel servizio da quando l'app parlava una
     lingua sola: oggi farebbe trascrivere l'inglese come italiano."""
-    import importlib
-    monkeypatch.setenv("DEEPGRAM_LINGUA", "it")
-    monkeypatch.delenv("DEEPGRAM_LINGUA_FORZATA", raising=False)
-    from server import deepgram
-    assert importlib.reload(deepgram).LINGUA == "multi"
+    assert ricarica_deepgram(DEEPGRAM_LINGUA="it").LINGUA == "multi"
 
 
-def test_ma_una_lingua_si_puo_ancora_imporre(monkeypatch):
-    import importlib
-    monkeypatch.setenv("DEEPGRAM_LINGUA_FORZATA", "fr")
-    from server import deepgram
-    assert importlib.reload(deepgram).LINGUA == "fr"
+def test_ma_una_lingua_si_puo_ancora_imporre(ricarica_deepgram):
+    assert ricarica_deepgram(DEEPGRAM_LINGUA_FORZATA="fr").LINGUA == "fr"
