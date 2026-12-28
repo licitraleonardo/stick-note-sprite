@@ -12,6 +12,7 @@ posto giusto per una bacheca di post-it, e sopravvive a uno Sprite che dorme.
 import json
 import logging
 import os
+import re
 import threading
 from pathlib import Path
 
@@ -39,8 +40,30 @@ class NonValido(Exception):
     """Il salvataggio non rispetta lo schema v7."""
 
 
-def file_bacheca():
-    return CARTELLA / "bacheca.json"
+NOME_OK = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+
+
+def cartella_di(utente=None):
+    """Dove stanno le cose di uno.
+
+    Senza utente e' la cartella di sempre: la bacheca del padrone di casa,
+    quella che l'agente riempie da Box e che il token di prima apre. Cosi'
+    l'automation e chi aveva gia' un link non si accorgono di niente.
+
+    Con un utente e' una cartella sua, dentro bacheche/. Il nome arriva da
+    fuori (lo da' WorkOS), quindi si controlla: un "../.." qui dentro
+    vorrebbe dire leggere la bacheca di un altro.
+    """
+    if not utente:
+        return CARTELLA
+    u = str(utente)
+    if not NOME_OK.match(u):
+        raise ValueError("nome utente che non mi piace")
+    return CARTELLA / "bacheche" / u
+
+
+def file_bacheca(utente=None):
+    return cartella_di(utente) / "bacheca.json"
 
 
 def vuota():
@@ -65,9 +88,9 @@ def valida(salvataggio):
         raise NonValido("{}: {}".format(posto, e.message))
 
 
-def leggi():
+def leggi(utente=None):
     """Torna (rev, salvataggio). Senza file: (0, bacheca vuota)."""
-    percorso = file_bacheca()
+    percorso = file_bacheca(utente)
     if not percorso.exists():
         return 0, vuota()
     try:
@@ -80,7 +103,7 @@ def leggi():
     return (rev if isinstance(rev, int) and rev >= 0 else 0), dentro["salvataggio"]
 
 
-def scrivi(salvataggio, rev_attesa=None):
+def scrivi(salvataggio, rev_attesa=None, utente=None):
     """Salva e torna la revisione nuova.
 
     rev_attesa=None scrive e basta (e' l'agente, che e' l'unico a scrivere in
@@ -89,17 +112,17 @@ def scrivi(salvataggio, rev_attesa=None):
     """
     valida(salvataggio)
     with _serratura:
-        rev, _ = leggi()
+        rev, _ = leggi(utente)
         if rev_attesa is not None and int(rev_attesa) != rev:
             raise Conflitto(rev)
         nuova = rev + 1
-        CARTELLA.mkdir(parents=True, exist_ok=True)
-        temporaneo = file_bacheca().with_suffix(".json.tmp")
+        cartella_di(utente).mkdir(parents=True, exist_ok=True)
+        temporaneo = file_bacheca(utente).with_suffix(".json.tmp")
         temporaneo.write_text(
             json.dumps({"rev": nuova, "salvataggio": salvataggio},
                        ensure_ascii=False, separators=(",", ":")),
             encoding="utf-8")
-        os.replace(temporaneo, file_bacheca())       # o il vecchio o il nuovo, mai mezzo
+        os.replace(temporaneo, file_bacheca(utente))  # o il vecchio o il nuovo, mai mezzo
         return nuova
 
 

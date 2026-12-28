@@ -20,30 +20,32 @@ ROSA = 20               # quanti ne passano al riordino
 QUANTI = 8              # quanti ne escono
 
 
-def leggi():
+def leggi(utente=None):
+    """I vettori di uno. Quelli di un altro non si vedono e non si cercano."""
     try:
-        with open(str(bacheca.CARTELLA / NOME), encoding="utf-8") as f:
+        with open(str(bacheca.cartella_di(utente) / NOME), encoding="utf-8") as f:
             d = json.load(f)
         return d if isinstance(d, dict) else {}
     except Exception:
         return {}
 
 
-def scrivi(d):
-    p = bacheca.CARTELLA / NOME
+def scrivi(d, utente=None):
+    bacheca.cartella_di(utente).mkdir(parents=True, exist_ok=True)
+    p = bacheca.cartella_di(utente) / NOME
     tmp = str(p) + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(d, f)
     os.replace(tmp, str(p))
 
 
-def indicizza(salvataggio=None, embed=None, tutto=False):
+def indicizza(salvataggio=None, embed=None, tutto=False, utente=None):
     """Mette in pari l'indice con la bacheca. Torna cosa ha fatto."""
     embed = embed or pinecone.embed
     if salvataggio is None:
-        _, salvataggio = bacheca.leggi()
+        _, salvataggio = bacheca.leggi(utente)
     miei = [m for m in salvataggio.get("miei") or [] if m.get("id")]
-    vecchi = {} if tutto else leggi()
+    vecchi = {} if tutto else leggi(utente)
 
     da_fare, testi = [], []
     for m in miei:
@@ -62,12 +64,13 @@ def indicizza(salvataggio=None, embed=None, tutto=False):
         for (ident, segno), vettore in zip(da_fare, embed(testi)):
             if vettore:
                 nuovi[ident] = {"i": segno, "v": vettore}
-    scrivi(nuovi)
+    scrivi(nuovi, utente)
     return {"rifatti": len(da_fare), "in_tutto": len(nuovi),
             "tolti": len(vecchi) - len([k for k in vecchi if k in nuovi])}
 
 
-def cerca(domanda, quanti=QUANTI, salvataggio=None, embed=None, riordina=None):
+def cerca(domanda, quanti=QUANTI, salvataggio=None, embed=None, riordina=None,
+          utente=None):
     """[{id, k, punteggio}] dal piu' pertinente. Lista vuota se non c'e' niente."""
     domanda = str(domanda or "").strip()
     if not domanda:
@@ -75,9 +78,9 @@ def cerca(domanda, quanti=QUANTI, salvataggio=None, embed=None, riordina=None):
     embed = embed or pinecone.embed
     riordina = riordina or pinecone.riordina
     if salvataggio is None:
-        _, salvataggio = bacheca.leggi()
+        _, salvataggio = bacheca.leggi(utente)
     per_id = {m["id"]: m for m in salvataggio.get("miei") or [] if m.get("id")}
-    vettori = {k: v["v"] for k, v in leggi().items() if k in per_id and v.get("v")}
+    vettori = {k: v["v"] for k, v in leggi(utente).items() if k in per_id and v.get("v")}
     if not vettori:
         return []
 

@@ -8,6 +8,7 @@ Niente di quello che c'e' in bacheca/ viene modificato: crea_app accetta da
 fuori le funzioni che parlano col mondo, e FastAPI accetta rotte aggiunte dopo.
 """
 
+import secrets
 import json
 import sys
 import threading
@@ -19,11 +20,13 @@ sys.path.insert(0, str(RADICE / "bacheca" / "server"))   # prima dell'import qui
 
 from app.main import crea_app                                       # noqa: E402
 from fastapi import Body, Header, HTTPException, Request             # noqa: E402
-from fastapi.responses import HTMLResponse, JSONResponse, Response    # noqa: E402
+from fastapi.responses import (HTMLResponse, JSONResponse,            # noqa: E402
+                               RedirectResponse, Response)
 from fastapi.staticfiles import StaticFiles                          # noqa: E402
 
 from . import (agente, avvisi, bacheca, box, deepgram, detta,        # noqa: E402
-               pinecone, promemoria, quota_disco, resend, ricerca)
+               pinecone, promemoria, quota_disco, resend, ricerca,
+               sessione, workos)
 
 # trascrivi= e' un parametro che crea_app ha sempre avuto, nato per i test:
 # qui ci passiamo Deepgram e il sottomodulo non se ne accorge nemmeno.
@@ -64,12 +67,73 @@ async def chiedi_il_token(request: Request, chiama):
     return await chiama(request)
 
 
+STATO = "stick-note-stato"
+
+
+def _sicuro(request):
+    """Il cookie viaggia solo su https, tranne quando si prova in locale."""
+    return request.url.scheme == "https"
+
+
+@app.get("/api/entra")
+def entra(request: Request):
+    """Porta la persona da WorkOS, con uno stato che ci inventiamo noi."""
+    if not workos.disponibile():
+        raise HTTPException(503, "nessun accesso collegato")
+    stato = secrets.token_urlsafe(24)
+    r = RedirectResponse(workos.dove_entrare(stato), status_code=302)
+    r.set_cookie(STATO, stato, max_age=600, httponly=True, samesite="lax",
+                 secure=_sicuro(request), path="/")
+    return r
+
+
+@app.get("/api/entra/torna")
+def torna(request: Request, code: str = "", state: str = ""):
+    """Il ritorno da WorkOS: controlla lo stato, scambia il codice, entra.
+
+    Se lo stato non e' quello che avevamo mandato non se ne fa niente:
+    sarebbe qualcun altro che prova a farci entrare con il suo accesso.
+    """
+    atteso = request.cookies.get(STATO, "")
+    if not atteso or not secrets.compare_digest(str(state or ""), atteso):
+        raise HTTPException(400, "accesso non riconosciuto, riprova")
+    try:
+        chi = workos.chi_e(code)
+    except workos.ErroreAccesso as e:
+        raise HTTPException(502, "l'accesso non e' riuscito: {}".format(e))
+    r = RedirectResponse("/", status_code=302)
+    r.delete_cookie(STATO, path="/")
+    r.set_cookie(sessione.NOME, sessione.fai(chi["id"]), max_age=sessione.DURATA,
+                 httponly=True, samesite="lax", secure=_sicuro(request), path="/")
+    return r
+
+
+@app.post("/api/esci")
+def esci(request: Request):
+    r = JSONResponse({"uscito": True})
+    r.delete_cookie(sessione.NOME, path="/")
+    return r
+
+
+@app.get("/api/io")
+def io_chi_sono(request: Request):
+    """Chi sono, per l'app: serve a sapere se mostrare "Entra" o "Esci"."""
+    return {"dentro": bool(chi_sei(request)), "acceso": workos.disponibile()}
+
+
+def chi_sei(request):
+    """L'utente del cookie, o None: e' il padrone di casa o un passante."""
+    return sessione.chi(request.cookies.get(sessione.NOME, ""))
+
+
 @app.get("/api/bacheca")
-def leggi_bacheca():
+def leggi_bacheca(request: Request):
     """La bacheca com'e' adesso, con la sua revisione.
 
-    Si legge senza token: una bacheca si guarda. Per cambiarla ci vuole."""
-    rev, salvataggio = bacheca.leggi()
+    Chi e' entrato vede la sua. Chi no vede quella di casa, che e' la
+    vetrina: si guarda senza token, perche' una bacheca si guarda.
+    """
+    rev, salvataggio = bacheca.leggi(chi_sei(request))
     return {"rev": rev, "salvataggio": salvataggio}
 
 
@@ -77,7 +141,7 @@ COOKIE = "stick-note-token"
 
 
 @app.get("/api/cerca")
-def cerca(q: str = "", n: int = ricerca.QUANTI):
+def cerca(request: Request, q: str = "", n: int = ricerca.QUANTI):
     """Gli stick che c'entrano con quello che hai scritto, per senso.
 
     Si legge senza token come la bacheca: cercare e' guardare. Senza
@@ -87,7 +151,8 @@ def cerca(q: str = "", n: int = ricerca.QUANTI):
     if not pinecone.disponibile():
         return {"trovati": [], "motivo": "nessuna ricerca collegata"}
     try:
-        return {"trovati": ricerca.cerca(q, quanti=max(1, min(int(n), 20)))}
+        return {"trovati": ricerca.cerca(q, quanti=max(1, min(int(n), 20)),
+                                         utente=chi_sei(request))}
     except pinecone.ErroreRicerca as e:
         raise HTTPException(502, "la ricerca non risponde: {}".format(e))
 
@@ -148,10 +213,18 @@ def leggi_fonte(fid: str, request: Request, authorization: str = Header("")):
 
 
 @app.post("/api/bacheca")
-def scrivi_bacheca(corpo: dict = Body(...), authorization: str = Header("")):
+def scrivi_bacheca(request: Request, corpo: dict = Body(...),
+                   authorization: str = Header("")):
     """Rimanda su la bacheca. Serve la revisione che hai letto: se nel
-    frattempo l'agente ha scritto, torna 409 con quella giusta."""
-    _controlla(authorization)
+    frattempo l'agente ha scritto, torna 409 con quella giusta.
+
+    Chi e' entrato scrive sulla sua e non deve avere nessun token. Senza
+    aver fatto l'accesso si scrive su quella di casa, e li' il token
+    serve: e' come ha sempre funzionato, e l'automation ci conta.
+    """
+    utente = chi_sei(request)
+    if not utente:
+        _controlla(authorization)
     salvataggio = corpo.get("salvataggio")
     if not isinstance(salvataggio, dict):
         raise HTTPException(400, "manca il salvataggio")
@@ -159,7 +232,7 @@ def scrivi_bacheca(corpo: dict = Body(...), authorization: str = Header("")):
     if not isinstance(rev, int) or rev < 0:
         raise HTTPException(400, "manca la revisione")
     try:
-        nuova = bacheca.scrivi(salvataggio, rev_attesa=rev)
+        nuova = bacheca.scrivi(salvataggio, rev_attesa=rev, utente=utente)
     except bacheca.Conflitto as e:
         raise HTTPException(409, detail={"rev": e.rev, "motivo": "revisione vecchia"})
     except bacheca.NonValido as e:

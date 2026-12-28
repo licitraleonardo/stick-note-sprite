@@ -1,0 +1,174 @@
+"""Entrare, uscire, e soprattutto non finire nella bacheca di un altro."""
+
+import sys
+from pathlib import Path
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+
+RADICE = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(RADICE))
+
+from server import bacheca, conf, ricerca, sessione, workos      # noqa: E402
+from server.avvio import app                                     # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def pulito(tmp_path, monkeypatch):
+    monkeypatch.setattr(bacheca, "CARTELLA", tmp_path)
+    monkeypatch.setattr(sessione, "_segreto", None)
+    monkeypatch.delenv("TOKEN", raising=False)
+    return tmp_path
+
+
+@pytest.fixture
+def c():
+    with TestClient(app) as cliente:
+        yield cliente
+
+
+def acceso(monkeypatch):
+    conf.scrivi({"WORKOS_CLIENT_ID": "client_123", "WORKOS_API_KEY": "sk_prova",
+                 "BACHECA_URL": "https://esempio.sprites.app/"})
+
+
+def con_stick(k):
+    return {**bacheca.vuota(),
+            "gruppi": [{"id": "g1", "name": "G"}],
+            "miei": [{"id": "m1", "grp": "g1", "cat": "mio", "k": k, "t": "", "secs": []}],
+            "viste": [{"id": "v1", "name": "", "sel": "g1",
+                       "lay": {"manual": False, "order": [], "size": {}, "open": []}}]}
+
+
+# ---------- andare da WorkOS ----------
+
+def test_senza_workos_non_si_entra(c):
+    assert c.get("/api/entra", follow_redirects=False).status_code == 503
+
+
+def test_si_viene_portati_da_workos(c, monkeypatch):
+    acceso(monkeypatch)
+    r = c.get("/api/entra", follow_redirects=False)
+    assert r.status_code == 302
+    dove = r.headers["location"]
+    assert dove.startswith("https://api.workos.com/user_management/authorize")
+    assert "client_id=client_123" in dove and "provider=authkit" in dove
+    assert "api%2Fentra%2Ftorna" in dove
+
+
+def test_la_chiave_non_finisce_nell_indirizzo(c, monkeypatch):
+    acceso(monkeypatch)
+    assert "sk_prova" not in c.get("/api/entra", follow_redirects=False).headers["location"]
+
+
+def test_lo_stato_viaggia_in_un_cookie_che_il_javascript_non_legge(c, monkeypatch):
+    acceso(monkeypatch)
+    r = c.get("/api/entra", follow_redirects=False)
+    assert "httponly" in r.headers["set-cookie"].lower()
+
+
+# ---------- tornare indietro ----------
+
+def test_senza_stato_non_si_entra(c, monkeypatch):
+    acceso(monkeypatch)
+    assert c.get("/api/entra/torna?code=x&state=y", follow_redirects=False).status_code == 400
+
+
+def test_con_uno_stato_che_non_e_il_nostro_non_si_entra(c, monkeypatch):
+    """Qualcuno prova a farci entrare con il suo accesso: non attacca."""
+    acceso(monkeypatch)
+    c.get("/api/entra", follow_redirects=False)
+    r = c.get("/api/entra/torna?code=x&state=inventato", follow_redirects=False)
+    assert r.status_code == 400
+
+
+def entra_come(c, monkeypatch, chi="user_01"):
+    acceso(monkeypatch)
+    monkeypatch.setattr(workos, "chi_e",
+                        lambda codice, cliente=None: {"id": chi, "email": chi + "@x"})
+    r = c.get("/api/entra", follow_redirects=False)
+    stato = r.headers["set-cookie"].split("=")[1].split(";")[0]
+    return c.get("/api/entra/torna?code=buono&state=" + stato, follow_redirects=False)
+
+
+def test_si_entra_e_si_torna_alla_bacheca(c, monkeypatch):
+    r = entra_come(c, monkeypatch)
+    assert r.status_code == 302 and r.headers["location"] == "/"
+    assert c.get("/api/io").json()["dentro"] is True
+
+
+def test_se_workos_fa_i_capricci_non_si_entra(c, monkeypatch):
+    acceso(monkeypatch)
+    def male(codice, cliente=None):
+        raise workos.ErroreAccesso("niente", "http")
+    monkeypatch.setattr(workos, "chi_e", male)
+    r = c.get("/api/entra", follow_redirects=False)
+    stato = r.headers["set-cookie"].split("=")[1].split(";")[0]
+    assert c.get("/api/entra/torna?code=x&state=" + stato,
+                 follow_redirects=False).status_code == 502
+
+
+def test_si_esce(c, monkeypatch):
+    entra_come(c, monkeypatch)
+    c.post("/api/esci")
+    assert c.get("/api/io").json()["dentro"] is False
+
+
+# ---------- la cosa che conta ----------
+
+def test_ognuno_ha_la_sua_bacheca(c, monkeypatch):
+    entra_come(c, monkeypatch, "user_01")
+    c.post("/api/bacheca", json={"rev": 0, "salvataggio": con_stick("Mio")})
+    c.post("/api/esci")
+
+    entra_come(c, monkeypatch, "user_02")
+    suoi = c.get("/api/bacheca").json()["salvataggio"]["miei"]
+    assert suoi == [], "la bacheca di un altro non si vede"
+
+    c.post("/api/bacheca", json={"rev": 0, "salvataggio": con_stick("Tuo")})
+    c.post("/api/esci")
+
+    entra_come(c, monkeypatch, "user_01")
+    assert [m["k"] for m in c.get("/api/bacheca").json()["salvataggio"]["miei"]] == ["Mio"]
+
+
+def test_entrato_si_scrive_senza_nessun_token(c, monkeypatch):
+    monkeypatch.setenv("TOKEN", "unsegreto")
+    entra_come(c, monkeypatch)
+    assert c.post("/api/bacheca", json={"rev": 0, "salvataggio": con_stick("Mio")}
+                  ).status_code == 200
+
+
+def test_senza_essere_entrati_il_token_serve_ancora(c, monkeypatch):
+    """La bacheca di casa e l'automation funzionano come prima."""
+    monkeypatch.setenv("TOKEN", "unsegreto")
+    assert c.post("/api/bacheca", json={"rev": 0, "salvataggio": con_stick("X")}
+                  ).status_code == 401
+    assert c.post("/api/bacheca", json={"rev": 0, "salvataggio": con_stick("X")},
+                  headers={"authorization": "Bearer unsegreto"}).status_code == 200
+
+
+def test_chi_non_e_entrato_vede_la_vetrina(c, monkeypatch):
+    monkeypatch.setenv("TOKEN", "unsegreto")
+    c.post("/api/bacheca", json={"rev": 0, "salvataggio": con_stick("Vetrina")},
+           headers={"authorization": "Bearer unsegreto"})
+    assert [m["k"] for m in c.get("/api/bacheca").json()["salvataggio"]["miei"]] == ["Vetrina"]
+
+
+def test_un_cookie_ritoccato_non_apre_niente(c, monkeypatch):
+    entra_come(c, monkeypatch, "user_01")
+    c.post("/api/bacheca", json={"rev": 0, "salvataggio": con_stick("Mio")})
+    c.cookies.clear()
+    c.cookies.set(sessione.NOME, "user_01.99999999999.firmafinta")
+    assert c.get("/api/bacheca").json()["salvataggio"]["miei"] == []
+
+
+def test_la_ricerca_non_pesca_dalla_bacheca_di_un_altro(c, monkeypatch, tmp_path):
+    conf.scrivi({"WORKOS_CLIENT_ID": "x", "WORKOS_API_KEY": "y",
+                 "PINECONE_GATEWAY": "http://x"})
+    s = con_stick("Bolletta")
+    ricerca.indicizza(s, embed=lambda t, domanda=False, cliente=None: [[1, 0]],
+                      utente="user_01")
+    entra_come(c, monkeypatch, "user_02")
+    assert c.get("/api/cerca?q=bolletta da pagare").json()["trovati"] == []
