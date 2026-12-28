@@ -196,8 +196,6 @@
           "@media(max-width:420px){#sn-accesso{bottom:118px}#sn-quanto{bottom:152px}}";
         document.head.appendChild(stile);
 
-        if (d.dentro) quanto();
-
         var b = document.createElement("button");
         b.id = "sn-accesso";
         b.type = "button";
@@ -239,9 +237,11 @@
       }).catch(function () {});
   }
 
+  function avvia() { bottone(); quanto(); }
+
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", bottone);
+    document.addEventListener("DOMContentLoaded", avvia);
   } else {
-    bottone();
+    avvia();
   }
 })();
