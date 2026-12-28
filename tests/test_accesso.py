@@ -149,11 +149,14 @@ def test_senza_essere_entrati_il_token_serve_ancora(c, monkeypatch):
                   headers={"authorization": "Bearer unsegreto"}).status_code == 200
 
 
-def test_chi_non_e_entrato_vede_la_vetrina(c, monkeypatch):
+def test_la_bacheca_di_casa_si_apre_col_suo_token(c, monkeypatch):
+    """Non e' piu' una vetrina per tutti: ci vuole il token, come per scriverci."""
+    monkeypatch.delenv("SENZA_TOKEN", raising=False)
     monkeypatch.setenv("TOKEN", "unsegreto")
-    c.post("/api/bacheca", json={"rev": 0, "salvataggio": con_stick("Vetrina")},
+    c.post("/api/bacheca", json={"rev": 0, "salvataggio": con_stick("Di casa")},
            headers={"authorization": "Bearer unsegreto"})
-    assert [m["k"] for m in c.get("/api/bacheca").json()["salvataggio"]["miei"]] == ["Vetrina"]
+    con = c.get("/api/bacheca", headers={"authorization": "Bearer unsegreto"})
+    assert [m["k"] for m in con.json()["salvataggio"]["miei"]] == ["Di casa"]
 
 
 def test_un_cookie_ritoccato_non_apre_niente(c, monkeypatch):
@@ -204,3 +207,40 @@ def test_chi_e_entrato_scrive_lo_stesso(c, monkeypatch):
     entra_come(c, monkeypatch, "user_07")
     assert c.post("/api/bacheca", json={"rev": 0, "salvataggio": con_stick("Mio")}
                   ).status_code == 200
+
+
+# ---------- la porta davanti ----------
+
+def test_chi_non_e_nessuno_trova_la_porta(c, monkeypatch):
+    """Prima si trovava la bacheca di qualcun altro, piena delle sue cose."""
+    acceso(monkeypatch)
+    monkeypatch.delenv("SENZA_TOKEN", raising=False)
+    monkeypatch.setenv("TOKEN", "unsegreto")
+    r = c.get("/")
+    assert r.status_code == 200
+    assert "Sign in" in r.text and "postit-miei" not in r.text
+
+
+def test_e_nemmeno_dall_api_si_vede(c, monkeypatch):
+    acceso(monkeypatch)
+    monkeypatch.delenv("SENZA_TOKEN", raising=False)
+    monkeypatch.setenv("TOKEN", "unsegreto")
+    c.post("/api/bacheca", json={"rev": 0, "salvataggio": con_stick("Mia")},
+           headers={"authorization": "Bearer unsegreto"})
+    c.cookies.clear()
+    assert c.get("/api/bacheca").json()["salvataggio"]["miei"] == []
+
+
+def test_col_token_di_casa_si_entra_come_sempre(c, monkeypatch):
+    """L'automation e il link di prima non devono accorgersi di niente."""
+    acceso(monkeypatch)
+    monkeypatch.delenv("SENZA_TOKEN", raising=False)
+    monkeypatch.setenv("TOKEN", "unsegreto")
+    c.cookies.set("stick-note-token", "unsegreto")
+    assert "Sign in" not in c.get("/").text
+
+
+def test_senza_accesso_collegato_niente_cambia(c, monkeypatch):
+    """Senza WorkOS la bacheca resta aperta: e' lo Sprite di uno solo."""
+    monkeypatch.setenv("SENZA_TOKEN", "1")
+    assert "Sign in" not in c.get("/").text

@@ -25,8 +25,8 @@ from fastapi.responses import (HTMLResponse, JSONResponse,            # noqa: E4
 from fastapi.staticfiles import StaticFiles                          # noqa: E402
 
 from . import (agente, avvisi, bacheca, box, deepgram, detta,        # noqa: E402
-               pinecone, promemoria, quota_disco, resend, ricerca,
-               sessione, workos)
+               benvenuto, pinecone, promemoria, quota_disco, resend,
+               ricerca, sessione, workos)
 
 # trascrivi= e' un parametro che crea_app ha sempre avuto, nato per i test:
 # qui ci passiamo Deepgram e il sottomodulo non se ne accorge nemmeno.
@@ -130,10 +130,16 @@ def chi_sei(request):
 def leggi_bacheca(request: Request):
     """La bacheca com'e' adesso, con la sua revisione.
 
-    Chi e' entrato vede la sua. Chi no vede quella di casa, che e' la
-    vetrina: si guarda senza token, perche' una bacheca si guarda.
+    Chi e' entrato vede la sua. Chi ha il token di casa vede quella di
+    casa - e' l'agente, l'automation, e il link di prima. Chi non e'
+    nessuno vede una bacheca vuota: quella di un altro non lo
+    riguarda, e non gli serve.
     """
-    rev, salvataggio = bacheca.leggi(chi_sei(request))
+    utente = chi_sei(request)
+    if not utente and not bacheca.token_giusto(request.cookies.get(COOKIE, "")) \
+            and not bacheca.token_giusto(request.headers.get("authorization", "")):
+        return {"rev": 0, "salvataggio": bacheca.vuota()}
+    rev, salvataggio = bacheca.leggi(utente)
     return {"rev": rev, "salvataggio": salvataggio}
 
 
@@ -279,16 +285,25 @@ def stato_giro():
 
 
 @app.get("/", response_class=HTMLResponse)
-def pagina():
+def pagina(request: Request):
     """La bacheca, con dentro gia' i dati.
 
     Invece di far partire l'app vuota e poi riempirla con una richiesta, il
     salvataggio viaggia dentro la pagina: si apre piena, senza un lampo.
+
+    Chi non e' nessuno trova la porta, non la bacheca di qualcun altro.
+    Il token di casa vale come un accesso: e' cosi' che entra chi ha il
+    link di prima, ed e' cosi' che si guarda la bacheca che riempie
+    l'agente da Box.
     """
+    utente = chi_sei(request)
+    if not utente and workos.disponibile() and not bacheca.token_giusto(
+            request.cookies.get(COOKIE, "")):
+        return HTMLResponse(benvenuto.pagina(), headers={"cache-control": "no-store"})
     if not PAGINA.exists():
         raise HTTPException(503, "la pagina non e' stata costruita: python costruisci.py")
     testo = PAGINA.read_text(encoding="utf-8")
-    rev, salvataggio = bacheca.leggi()
+    rev, salvataggio = bacheca.leggi(utente)
     dentro = json.dumps({"rev": rev, "salvataggio": salvataggio},
                         ensure_ascii=False, separators=(",", ":"))
     dentro = dentro.replace("</", "<\\/")          # niente </script> dentro lo script
