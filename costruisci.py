@@ -31,10 +31,27 @@ FUORI = RADICE / "sito" / "index.html"
 SEGNAPOSTO = '<script type="application/json" id="bacheca-server">{"rev":0}</script>'
 
 
-def costruisci(api="", cerca="/api/cerca"):
+def api_di_casa():
+    """L'indirizzo dello Sprite, se stiamo costruendo la' sopra.
+
+    Senza data-api l'app si comporta come se il backend non ci fosse, e
+    nasconde "riassumi", "appunto" e il microfono: sono funzioni che
+    senza server non hanno dove andare. Sullo Sprite il server c'e', e
+    l'indirizzo e' gia' scritto nelle impostazioni - leggerlo di qui
+    evita di doverselo ricordare a ogni ricostruzione.
+    """
+    try:
+        from server import conf
+        return conf.valore("BACHECA_URL", "").rstrip("/")
+    except Exception:
+        return ""
+
+
+def costruisci(api=None, cerca="/api/cerca"):
     if not SORGENTE.exists():
         raise SystemExit("manca {}: il sottomodulo non c'e' o non e' stato costruito\n"
                          "prova: git submodule update --init --recursive".format(SORGENTE))
+    api = api_di_casa() if api is None else api
     pagina = SORGENTE.read_text(encoding="utf-8")
     js = SINCRONIZZA.read_text(encoding="utf-8")
 
@@ -64,8 +81,9 @@ def costruisci(api="", cerca="/api/cerca"):
 
 def main():
     p = argparse.ArgumentParser(description="costruisce sito/index.html")
-    p.add_argument("--api", default=os.environ.get("API", ""),
-                   help="dov'e' il backend; vuoto = la pagina resta senza backend")
+    p.add_argument("--api", default=os.environ.get("API"),
+                   help="dov'e' il backend; se non lo dici si guarda BACHECA_URL, "
+                        "e senza quello la pagina resta senza backend")
     p.add_argument("--cerca", default=os.environ.get("CERCA", "/api/cerca"),
                    help="dove chiedere la ricerca per senso; vuoto = solo per lettere")
     a = p.parse_args()

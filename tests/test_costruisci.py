@@ -61,3 +61,24 @@ def test_non_si_appiccica_due_volte(fatta, monkeypatch):
     monkeypatch.setattr(costruisci, "SORGENTE", costruisci.FUORI)
     with pytest.raises(SystemExit):
         fatta(api="http://x")
+
+
+def test_sullo_sprite_l_indirizzo_si_trova_da_solo(fatta, monkeypatch, tmp_path):
+    """Senza data-api l'app nasconde riassumi, appunto e microfono."""
+    from server import bacheca, conf
+    monkeypatch.setattr(bacheca, "CARTELLA", tmp_path)
+    conf.scrivi({"BACHECA_URL": "https://bacheca-xyz.sprites.app/"})
+    assert 'data-api="https://bacheca-xyz.sprites.app"' in apertura(fatta())
+
+
+def test_e_se_non_c_e_niente_resta_senza_backend(fatta, monkeypatch, tmp_path):
+    from server import bacheca
+    monkeypatch.setattr(bacheca, "CARTELLA", tmp_path)
+    assert 'data-api=""' in apertura(fatta())
+
+
+def test_dirlo_a_mano_vince_sempre(fatta, monkeypatch, tmp_path):
+    from server import bacheca, conf
+    monkeypatch.setattr(bacheca, "CARTELLA", tmp_path)
+    conf.scrivi({"BACHECA_URL": "https://trovato.example"})
+    assert 'data-api="https://detto.example"' in apertura(fatta(api="https://detto.example"))
