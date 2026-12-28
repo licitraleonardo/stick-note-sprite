@@ -10,11 +10,14 @@ posto giusto per una bacheca di post-it, e sopravvive a uno Sprite che dorme.
 """
 
 import json
+import logging
 import os
 import threading
 from pathlib import Path
 
 import jsonschema
+
+log = logging.getLogger("stick-note")
 
 CARTELLA = Path(os.environ.get("DATI", "/data"))
 RADICE = Path(__file__).resolve().parent.parent
@@ -100,6 +103,68 @@ def scrivi(salvataggio, rev_attesa=None):
         return nuova
 
 
+def _nome(x):
+    """Il nome come si confronta: spazi normali, maiuscole indifferenti."""
+    return " ".join(str(x or "").split()).casefold()
+
+
+def fondi(salvataggio, pezzi):
+    """I pezzi nuovi, ma attaccati a quello che c'e' gia'.
+
+    Senza questo, ogni giro dell'agente fonda un gruppo nuovo con lo stesso
+    nome del giro prima: dopo una giornata a un giro ogni quarto d'ora la
+    bacheca e' una fila di "Da Box - 28 dicembre" tutti uguali. Il convertitore
+    non puo' farlo da solo, perche' non vede la bacheca: vede solo la bozza.
+
+    Un gruppo che esiste gia' si riusa, e con lui le sue categorie e la sua
+    vista; gli stick si rimappano. Gli stick non si fondono mai fra loro,
+    nemmeno con lo stesso titolo: due appunti simili sono comunque due appunti,
+    e buttarne via uno vorrebbe dire perdere quello che diceva.
+
+    Torna (pezzi rimappati, id dei gruppi toccati, quanti gruppi fusi).
+    """
+    gia_gruppi = {}
+    for g in (salvataggio.get("gruppi") or []):
+        gia_gruppi.setdefault(_nome(g.get("name")), g.get("id"))
+
+    # (gruppo, nome categoria) -> id, sia di quelle che c'erano sia di quelle nuove
+    gia_cat = {}
+    for c in (salvataggio.get("categorie") or []):
+        gia_cat.setdefault((c.get("grp"), _nome(c.get("name"))), c.get("id"))
+
+    g_nuovi, altro_g, fusi = [], {}, 0
+    for g in (pezzi.get("gruppi") or []):
+        vecchio = gia_gruppi.get(_nome(g.get("name")))
+        if vecchio:
+            altro_g[g["id"]] = vecchio
+            fusi += 1
+        else:
+            gia_gruppi[_nome(g.get("name"))] = g["id"]
+            g_nuovi.append(g)
+
+    c_nuove, altro_c = [], {}
+    for c in (pezzi.get("categorie") or []):
+        grp = altro_g.get(c.get("grp"), c.get("grp"))
+        chiave = (grp, _nome(c.get("name")))
+        vecchia = gia_cat.get(chiave)
+        if vecchia:
+            altro_c[c["id"]] = vecchia
+        else:
+            gia_cat[chiave] = c["id"]
+            c_nuove.append({**c, "grp": grp})
+
+    miei = [{**m, "grp": altro_g.get(m.get("grp"), m.get("grp")),
+             "cat": altro_c.get(m.get("cat"), m.get("cat"))}
+            for m in (pezzi.get("miei") or [])]
+
+    # la vista di un gruppo fuso esiste gia': quella nuova sarebbe un doppione
+    viste = [v for v in (pezzi.get("viste") or []) if v.get("sel") not in altro_g]
+
+    toccati = [g["id"] for g in g_nuovi] + sorted(set(altro_g.values()))
+    return ({"gruppi": g_nuovi, "categorie": c_nuove, "miei": miei, "viste": viste},
+            toccati, fusi)
+
+
 def unisci(pezzi, anche_qui=True):
     """Appende alla bacheca i pezzi che arrivano dal convertitore.
 
@@ -115,13 +180,16 @@ def unisci(pezzi, anche_qui=True):
     with _serratura:
         rev, salvataggio = leggi()
         corrente = salvataggio.get("vista") or ""
+        pezzi, toccati, fusi = fondi(salvataggio, pezzi)
+        if fusi:
+            log.info("unisci: %d gruppi riusati invece di rifarli", fusi)
         for chiave in ("gruppi", "categorie", "miei", "viste"):
             dentro = salvataggio.get(chiave)
             if not isinstance(dentro, list):
                 dentro = []
             salvataggio[chiave] = dentro + list(pezzi.get(chiave) or [])
         if anche_qui and corrente:
-            nuovi = [g["id"] for g in (pezzi.get("gruppi") or [])]
+            nuovi = toccati          # anche i gruppi riusati: la roba nuova sta li'
             for v in salvataggio["viste"]:
                 if v.get("id") != corrente:
                     continue
