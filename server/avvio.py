@@ -19,7 +19,7 @@ sys.path.insert(0, str(RADICE / "bacheca" / "server"))   # prima dell'import qui
 
 from app.main import crea_app                                       # noqa: E402
 from fastapi import Body, Header, HTTPException, Request             # noqa: E402
-from fastapi.responses import HTMLResponse, JSONResponse              # noqa: E402
+from fastapi.responses import HTMLResponse, JSONResponse, Response    # noqa: E402
 from fastapi.staticfiles import StaticFiles                          # noqa: E402
 
 from . import (agente, bacheca, box, deepgram, detta,                # noqa: E402
@@ -70,6 +70,37 @@ def leggi_bacheca():
     Si legge senza token: una bacheca si guarda. Per cambiarla ci vuole."""
     rev, salvataggio = bacheca.leggi()
     return {"rev": rev, "salvataggio": salvataggio}
+
+
+COOKIE = "stick-note-token"
+
+
+@app.get("/api/fonte/{fid}")
+def leggi_fonte(fid: str, request: Request, authorization: str = Header("")):
+    """Il file da cui viene uno stick, ripreso da Box e servito di qui.
+
+    Il token vale sia nell'intestazione sia nel cookie: un clic su un link non
+    manda intestazioni, e i file veri non devono uscire dalla bacheca. Il nome
+    lo chiediamo a Box, cosi' nessuno lo decide dal di fuori.
+    """
+    if not (bacheca.token_giusto(authorization)
+            or bacheca.token_giusto(request.cookies.get(COOKIE, ""))):
+        raise HTTPException(401, "token mancante o sbagliato")
+    if not fid.isdigit() or len(fid) > 30:
+        raise HTTPException(400, "non e' un file di Box")
+    try:
+        cliente = box.apri()
+        try:
+            d = box.dettagli(fid, cliente=cliente)
+            dati = box.scarica(fid, cliente=cliente)
+        finally:
+            cliente.close()
+    except Exception as e:
+        raise HTTPException(502, "Box non lo da': {}".format(e))
+    # il nome fra virgolette, senza quelle che potrebbero spezzare l'intestazione
+    pulito = d["nome"].replace('"', "").replace("\\", "").replace("\r", "").replace("\n", "")
+    return Response(content=dati, media_type=d["media"] or "application/octet-stream",
+                    headers={"Content-Disposition": 'inline; filename="{}"'.format(pulito)})
 
 
 @app.post("/api/bacheca")

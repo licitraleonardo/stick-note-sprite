@@ -86,7 +86,8 @@ def giro(limite=6, cartella=None, grafo=None, chiedi=None, trascrivi=None,
     for f in nuovi:
         try:
             arrivati.append({"nome": f["nome"], "media": f["media"],
-                             "dati": box.scarica(f["id"], cliente=cliente)})
+                             "dati": box.scarica(f["id"], cliente=cliente),
+                             "_box": f["id"]})
         except Exception as e:                      # un file rotto non ferma gli altri
             saltati.append({"nome": f["nome"], "perche": str(e)})
     arrivati_ok = [a for a in arrivati if a["dati"]]
@@ -102,7 +103,10 @@ def giro(limite=6, cartella=None, grafo=None, chiedi=None, trascrivi=None,
             trascrivi = deepgram.trascrivi      # le note vocali le legge Deepgram
         grafo = crea_grafo(chiedi=chiedi, trascrivi=trascrivi)
 
-    fuori = grafo.invoke({"arrivati": arrivati_ok, "testo": "",
+    # al grafo va quello che il grafo si aspetta: l'id di Box resta di qua
+    per_grafo = [{"nome": a["nome"], "media": a["media"], "dati": a["dati"]}
+                 for a in arrivati_ok]
+    fuori = grafo.invoke({"arrivati": per_grafo, "testo": "",
                           "contesto": contesto(salvataggio),
                           "vista": etichetta or etichetta_di_oggi()})
     errore = fuori.get("errore") or fuori.get("errori")
@@ -112,7 +116,11 @@ def giro(limite=6, cartella=None, grafo=None, chiedi=None, trascrivi=None,
     if not isinstance(bozza, dict):
         raise RuntimeError("il grafo non ha prodotto nessuna bozza")
 
-    pezzi = converti.bozza_a_v7(bozza, etichetta=etichetta or etichetta_di_oggi())
+    # da dove viene ogni stick: stesso ordine in cui i file sono andati al modello
+    fonti = [{"n": a["nome"], "u": "/api/fonte/{}".format(a["_box"])}
+             for a in arrivati_ok]
+    pezzi = converti.bozza_a_v7(bozza, etichetta=etichetta or etichetta_di_oggi(),
+                                fonti=fonti)
     rev, quanti = bacheca.unisci(pezzi)
     letti = [a["nome"] for a in arrivati_ok]
     segna([f for f in nuovi if f["nome"] in letti])

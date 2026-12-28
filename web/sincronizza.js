@@ -44,6 +44,18 @@
     try { return localStorage.getItem(TOKEN) || ""; } catch (e) { return ""; }
   })();
 
+  /* Il token anche in un cookie: un clic su un link alla fonte non manda
+     intestazioni, e il file vero non deve essere alla portata di chiunque
+     conosca l'indirizzo della bacheca. SameSite=Strict: il cookie parte solo
+     dai clic dentro la bacheca, non da un'altra pagina che ci punta. */
+  if (token) {
+    try {
+      document.cookie = TOKEN + "=" + encodeURIComponent(token) +
+        "; path=/; max-age=31536000; samesite=strict" +
+        (location.protocol === "https:" ? "; secure" : "");
+    } catch (e) {}
+  }
+
   function intestazioni() {
     var h = { "content-type": "application/json" };
     if (token) h.authorization = "Bearer " + token;

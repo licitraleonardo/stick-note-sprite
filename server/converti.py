@@ -91,7 +91,7 @@ GENERICI = ("", "generale", "generico", "appunti", "note", "varie", "altro",
             "documenti", "senza nome", "file", "miscellanea")
 
 
-def bozza_a_v7(bozza, etichetta=None):
+def bozza_a_v7(bozza, etichetta=None, fonti=None):
     """Torna {gruppi, categorie, miei, viste}, pronti da unire alla bacheca.
 
     etichetta: un nome di ripiego, per esempio "Da Box - 28 dicembre". Si usa
@@ -140,7 +140,7 @@ def bozza_a_v7(bozza, etichetta=None):
         for p in lista if isinstance(lista, list) else []:
             if not isinstance(p, dict):
                 continue
-            stick = _stick(p, gid, per_nome, titoli)
+            stick = _stick(p, gid, per_nome, titoli, fonti)
             if stick:
                 miei.append(stick)
 
@@ -158,7 +158,7 @@ def bozza_a_v7(bozza, etichetta=None):
     return {"gruppi": gruppi, "categorie": categorie, "miei": miei, "viste": viste}
 
 
-def _stick(p, gid, per_nome, titoli):
+def _stick(p, gid, per_nome, titoli, fonti=None):
     """Un post-it della bozza come voce di 'miei', o None se e' vuoto."""
     titolo = taglia(p.get("titolo"), 40)
     if not titolo:
@@ -197,5 +197,32 @@ def _stick(p, gid, per_nome, titoli):
     mid = uid("m")
     titoli[norm(titolo)] = mid
     cat = taglia(p.get("categoria"), 24)
-    return {"id": mid, "grp": gid, "cat": per_nome.get(norm(cat), "mio"),
-            "k": titolo, "t": descrizione, "secs": secs}
+    stick = {"id": mid, "grp": gid, "cat": per_nome.get(norm(cat), "mio"),
+             "k": titolo, "t": descrizione, "secs": secs}
+    src = _fonti_di(p.get("fonti"), fonti)
+    if src:
+        stick["src"] = src
+    return stick
+
+
+def _fonti_di(indici, fonti):
+    """Da quale file viene questo stick: indici della bozza -> [{n, u}].
+
+    Il modello numera i file nell'ordine in cui glieli abbiamo dati. Un indice
+    che non torna si butta via senza far rumore: meglio uno stick senza
+    provenienza che uno che manda a leggere il file sbagliato.
+    """
+    if not fonti or not isinstance(indici, list):
+        return []
+    fuori, gia = [], set()
+    for i in indici[:6]:
+        if not isinstance(i, int) or i < 0 or i >= len(fonti) or i in gia:
+            continue
+        gia.add(i)
+        f = fonti[i]
+        voce = {"n": taglia(f.get("n"), 120)}
+        if f.get("u"):
+            voce["u"] = taglia(f.get("u"), 500)
+        if voce["n"]:
+            fuori.append(voce)
+    return fuori

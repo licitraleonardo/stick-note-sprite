@@ -111,6 +111,23 @@ def cartella_per_nome(nome, cliente=None):
             mio.close()
 
 
+def dettagli(file_id, cliente=None):
+    """Nome e tipo di un file, chiesti a Box.
+
+    Serve a servire la fonte di uno stick: il nome lo dice Box, non il
+    browser, cosi' nessuno puo' far scrivere quello che vuole nell'header.
+    """
+    mio = cliente or apri()
+    try:
+        r = _chiedi(mio, "files/{}?fields=name,size".format(file_id))
+        d = r.json()
+        nome = str(d.get("name") or file_id)
+        return {"nome": nome, "media": media_di(nome), "byte": d.get("size")}
+    finally:
+        if cliente is None:
+            mio.close()
+
+
 def scarica(file_id, cliente=None, massimo=25 * 1024 * 1024):
     """I byte di un file. Oltre `massimo` si alza ValueError: il modello non
     se li mangia comunque, e un video da mezzo giga non deve fermare il giro."""
