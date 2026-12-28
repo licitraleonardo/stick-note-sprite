@@ -2,30 +2,46 @@
 
 An agent that lives on a [Fly.io Sprite](https://docs.fly.io/sprites/), reads the
 files you drop in a Box folder, and fills a sticky-note board with what it found —
-while you are not there.
+while you are not there. Then it emails you when something is due, and lets you
+search the board by meaning instead of by spelling.
 
 Built for **Hack-mas 2026** (26 December – 1 January).
 
 ## What is new here, and what is not
 
 Everything in this repository was written during Hack-mas: the agent, the Sprite
-setup, the connectors, the board-on-the-server and the sync.
+setup, the connectors, the board-on-the-server, the sync, the reminder emails and
+the semantic search.
 
 The board itself is **not** new. It is my own earlier project,
 [stick-note](https://github.com/licitraleonardo/stick-note) (MIT), a sticky-note
-board in a single HTML file. It is included here as a git submodule **pinned to
-the commit of 24 December 2026**, before the hackathon started — the pin is the
-disclosure: nothing in it was touched during the week. `costruisci.py` takes that
-file as it is and injects `web/sincronizza.js` into it.
+board in a single HTML file, included here as a git submodule.
 
-Think of it as the UI dependency of this project, like any other library.
+**Where the line is.** Commit
+[`1566683`](https://github.com/licitraleonardo/stick-note/commit/1566683) of
+24 December 2026 is the last one written before Hack-mas started. Everything in
+that repository up to that commit is pre-existing work of mine; everything after
+it was written during the week and carries Hack-mas dates — you can read the
+whole history, both repositories are public.
+
+The submodule is pinned to a commit *after* that line, because two of this
+week's features needed the board to grow a little: a bell on each note (set a
+date, repeat it or not) and a link back to the file a note came from. Those
+commits are small, dated during the hackathon, and sit in the public history of
+the other repository where anyone can check them.
+
+`costruisci.py` takes that single HTML file and injects `web/sincronizza.js`
+into it. Think of the board as the UI dependency of this project, like any other
+library — one I happen to have written first.
 
 ## How it works
 
 ```
 Box folder  ──connector──┐
-Deepgram    ──connector──┤      no API key ever reaches the Sprite:
-Anthropic   ──connector──┘      the gateway attaches the credentials
+Deepgram    ──connector──┤
+Anthropic   ──connector──┤      no API key ever reaches the Sprite:
+Resend      ──connector──┤      the gateway attaches the credentials
+Pinecone    ──connector──┘
 
         ┌──────────── Sprite ────────────┐
         │ FastAPI on a public URL        │
@@ -43,6 +59,30 @@ Anthropic   ──connector──┘      the gateway attaches the credentials
    through an LLM graph that turns documents into grouped sticky notes.
 3. It writes them into the board stored on the Sprite's durable disk.
 4. Next time you open the board, they are there.
+5. If a note has a date on it, you get one email when that moment arrives — once,
+   not every quarter of an hour.
+6. You can search the board for "money to pay" and find the note that only says
+   "deadline".
+
+## Connectors, and one thing worth knowing
+
+Five connectors are wired: **Box** (the folder it reads), **Deepgram** (voice
+notes), **Anthropic** (the model), **Resend** (the reminder emails) and
+**Pinecone** (the search).
+
+Pinecone is used for *inference*, not as a vector database, and not by choice:
+the Sprites connector forwards `api.pinecone.io` only. Embeddings (`/embed`) and
+reranking (`/rerank`) go through; every data-plane call — `/vectors/upsert`,
+`/query`, `/records/.../upsert`, even `DELETE /indexes/{name}` — comes back
+`403 endpoint is not supported by the Pinecone connector`, because the vectors
+of an index live on a per-index host the connector does not reach.
+
+So the vectors sit on the Sprite's own disk, and search runs in two stages:
+cosine picks a wide shortlist locally, then Pinecone's reranker reads query and
+note together and puts them in order. That second stage is the one that finds
+"deadline" when you asked for "money to pay" — and it is a better ranking than
+plain vector distance would give, so the constraint cost less than it first
+looked.
 
 ## Status
 
