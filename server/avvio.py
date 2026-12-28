@@ -22,9 +22,11 @@ from fastapi import Body, Header, HTTPException, Request             # noqa: E40
 from fastapi.responses import HTMLResponse, JSONResponse              # noqa: E402
 from fastapi.staticfiles import StaticFiles                          # noqa: E402
 
-from . import agente, bacheca, box                                   # noqa: E402
+from . import agente, bacheca, box, deepgram                         # noqa: E402
 
-app = crea_app()
+# trascrivi= e' un parametro che crea_app ha sempre avuto, nato per i test:
+# qui ci passiamo Deepgram e il sottomodulo non se ne accorge nemmeno.
+app = crea_app(trascrivi=deepgram.trascrivi if deepgram.disponibile() else None)
 SITO = RADICE / "sito"
 # le rotte che costano soldi: con un indirizzo pubblico, senza token qui
 # chiunque passi di qua puo' far spendere la chiave di qualcun altro

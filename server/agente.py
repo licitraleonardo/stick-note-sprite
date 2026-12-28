@@ -16,7 +16,7 @@ import json
 import sys
 from pathlib import Path
 
-from . import bacheca, box, converti
+from . import bacheca, box, converti, deepgram
 
 RADICE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RADICE / "bacheca" / "server"))
@@ -98,6 +98,8 @@ def giro(limite=6, cartella=None, grafo=None, chiedi=None, trascrivi=None,
     rev, salvataggio = bacheca.leggi()
     if grafo is None:
         from app.ingest import crea_grafo       # il grafo del sottomodulo, intatto
+        if trascrivi is None and deepgram.disponibile():
+            trascrivi = deepgram.trascrivi      # le note vocali le legge Deepgram
         grafo = crea_grafo(chiedi=chiedi, trascrivi=trascrivi)
 
     fuori = grafo.invoke({"arrivati": arrivati_ok, "testo": "",
