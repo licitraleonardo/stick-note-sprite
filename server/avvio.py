@@ -10,20 +10,25 @@ fuori le funzioni che parlano col mondo, e FastAPI accetta rotte aggiunte dopo.
 
 import json
 import sys
+import threading
+import traceback
 from pathlib import Path
 
 RADICE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RADICE / "bacheca" / "server"))   # prima dell'import qui sotto
 
 from app.main import crea_app                                       # noqa: E402
-from fastapi import Body, Header, HTTPException                     # noqa: E402
-from fastapi.responses import HTMLResponse                           # noqa: E402
+from fastapi import Body, Header, HTTPException, Request             # noqa: E402
+from fastapi.responses import HTMLResponse, JSONResponse              # noqa: E402
 from fastapi.staticfiles import StaticFiles                          # noqa: E402
 
-from . import bacheca                                                # noqa: E402
+from . import agente, bacheca, box                                   # noqa: E402
 
 app = crea_app()
 SITO = RADICE / "sito"
+# le rotte che costano soldi: con un indirizzo pubblico, senza token qui
+# chiunque passi di qua puo' far spendere la chiave di qualcun altro
+A_PAGAMENTO = ("/api/onboarding", "/api/ingest", "/api/nota", "/api/giro", "/api/dettatura")
 PAGINA = SITO / "index.html"
 SEGNAPOSTO = '<script type="application/json" id="bacheca-server">{"rev":0}</script>'
 
@@ -31,6 +36,19 @@ SEGNAPOSTO = '<script type="application/json" id="bacheca-server">{"rev":0}</scr
 def _controlla(token):
     if not bacheca.token_giusto(token):
         raise HTTPException(401, "token mancante o sbagliato")
+
+
+@app.middleware("http")
+async def chiedi_il_token(request: Request, chiama):
+    """Guardia davanti a tutto quello che spende.
+
+    Le rotte dell'agente stanno nel sottomodulo e non si toccano: il controllo
+    si mette qui davanti, dove passa tutto. Guardare la bacheca resta libero.
+    """
+    if request.url.path in A_PAGAMENTO:
+        if not bacheca.token_giusto(request.headers.get("authorization", "")):
+            return JSONResponse({"detail": "token mancante o sbagliato"}, status_code=401)
+    return await chiama(request)
 
 
 @app.get("/api/bacheca")
@@ -60,6 +78,44 @@ def scrivi_bacheca(corpo: dict = Body(...), authorization: str = Header("")):
     except bacheca.NonValido as e:
         raise HTTPException(422, "salvataggio non valido: {}".format(e))
     return {"rev": nuova}
+
+
+_giro = {"in_corso": False, "ultimo": None, "errore": None}
+
+
+@app.post("/api/giro")
+def avvia_giro(corpo: dict = Body(default={})):
+    """Sveglia l'agente: va a vedere la cartella e riempie la bacheca.
+
+    Torna subito. Un giro dura minuti - scaricare, leggere, far scrivere il
+    modello - e tenere aperta una richiesta per tutto quel tempo vuol dire
+    farla morire di timeout a meta'. Il risultato si guarda con GET.
+    """
+    if _giro["in_corso"]:
+        return {"avviato": False, "in_corso": True}
+    limite = corpo.get("limite") if isinstance(corpo, dict) else None
+    cartella = corpo.get("cartella") if isinstance(corpo, dict) else None
+
+    def lavora():
+        try:
+            _giro["ultimo"] = agente.giro(limite=int(limite or 6), cartella=cartella)
+            _giro["errore"] = None
+        except Exception as e:
+            _giro["errore"] = "{}: {}".format(type(e).__name__, e)
+            traceback.print_exc()
+        finally:
+            _giro["in_corso"] = False
+
+    _giro["in_corso"] = True
+    threading.Thread(target=lavora, daemon=True).start()
+    return {"avviato": True, "in_corso": True}
+
+
+@app.get("/api/giro")
+def stato_giro():
+    """Com'e' andato l'ultimo giro."""
+    return {"in_corso": _giro["in_corso"], "ultimo": _giro["ultimo"],
+            "errore": _giro["errore"], "collegato": bool(box.GATEWAY)}
 
 
 @app.get("/", response_class=HTMLResponse)
