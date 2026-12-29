@@ -55,14 +55,38 @@ Pinecone    ──connector──┘
 ```
 
 1. You drop a PDF, a photo or a voice note in a Box folder.
-2. The agent wakes on a schedule, picks up what it has not seen yet, and runs it
-   through an LLM graph that turns documents into grouped sticky notes.
-3. It writes them into the board stored on the Sprite's durable disk.
-4. Next time you open the board, they are there.
+2. Once a day the agent wakes up, looks in the folder, and emails you the names
+   of what is new. It does **not** write anything into the board.
+3. You open the board. A line at the bottom asks whether you want to pick them.
+4. You tick the ones you want. Those — and only those — go through an LLM graph
+   that turns documents into grouped sticky notes, and land on your board.
 5. If a note has a date on it, you get one email when that moment arrives — once,
    not every quarter of an hour.
 6. You can search the board for "money to pay" and find the note that only says
    "deadline".
+
+**Why it asks instead of filling the board by itself.** It used to do the latter,
+every fifteen minutes, and it worked. But a work folder holds files you want on
+your board and files you do not, and an agent that takes all of them has decided
+for you — and undoing that is your afternoon, not its. The agent is good at
+reading a folder and at turning a messy PDF into five notes you would have
+written yourself. Choosing which files deserve that is not a step worth
+automating away. So the agent watches and tells; you pick.
+
+Everything is in the language of the files, not of the interface: drop English
+notes in the folder and you get English sticky notes, groups and view names. A
+small deterministic detector decides, before the model is asked — guessing it was
+the kind of thing the model got right four times out of five.
+
+## Accounts
+
+Sign-in is WorkOS. One account can hold **several boards** — work, home, a
+course — kept properly apart: separate files, separate revisions, separate keys
+in the browser. The first one never moves, so nobody who already had a board
+gets migrated anywhere.
+
+You can sign out from the menu, and close the account from the same place: that
+takes everything away — boards, images, session — and says so before it does it.
 
 ## Connectors, and one thing worth knowing
 
