@@ -219,7 +219,13 @@
     fetch("/api/io").then(function (r) { return r.ok ? r.json() : null; })
       .then(function (d) {
         if (!d || !d.acceso) return;           /* nessun accesso collegato */
-        if (d.casa && !d.dentro) return;       /* e' la sua bacheca: niente da chiedere */
+        /* A casa e senza account la voce che serve e' una sola: entrare.
+           Prima qui si tornava indietro - "e' la sua bacheca, niente da
+           chiedere" - e il risultato era che chi arriva col token non
+           vede mai la porta: il server gli serve la bacheca, la pagina
+           di benvenuto non la incontra, e il menu non gli offriva
+           l'iscrizione. Da fuori la porta si vede; da dentro no, ed era
+           l'unico posto da cui non si poteva entrare. */
         metti("accesso", {
           voce: parole()[d.dentro ? "esci" : "entra"],
           fai: function () {

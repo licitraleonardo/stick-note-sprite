@@ -181,3 +181,13 @@ def test_una_frase_coi_due_punti_non_e_una_voce():
     meta = blocco.split("en: {", 1)
     chiavi = lambda b: set(re.findall(r"(?:^|[{,])\s*(\w+):", b, re.M))
     assert chiavi(meta[0].replace("it: {", "")) == chiavi(meta[1]) == {"boxOk"}
+
+
+def test_chi_sta_a_casa_puo_comunque_entrare():
+    """Chi arriva col token non incontra mai la pagina di benvenuto: il
+    server gli serve la bacheca. Se il menu non gli offre l'iscrizione,
+    e' l'unico posto da cui non si puo' entrare."""
+    js = _sincronizza()
+    assert 'if (d.casa && !d.dentro) return;' not in js, \
+        "il menu torna indietro prima di offrire l'accesso"
+    assert '"/api/entra"' in js

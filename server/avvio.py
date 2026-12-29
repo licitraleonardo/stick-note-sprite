@@ -235,16 +235,16 @@ def deposito(request: Request):
                 "scaduto": True, "errore": "il collegamento con Box e' scaduto",
                 "cartella": "", "file": []}
     if via is None and not box.GATEWAY:
-        return {"collegato": False, "mio": False, "puoi_collegare": box_mio.acceso(),
+        return {"collegato": False, "mio": False, "puoi_collegare": bool(utente) and box_mio.acceso(),
                 "cartella": "", "file": []}
     mio = via is not None
     try:
         dentro = box.da_leggere(via=via)
     except Exception as e:
-        return {"collegato": True, "mio": mio, "puoi_collegare": box_mio.acceso(),
+        return {"collegato": True, "mio": mio, "puoi_collegare": bool(utente) and box_mio.acceso(),
                 "errore": str(e), "cartella": box.CARTELLA, "file": []}
     gia = agente.visti(utente if mio else None)
-    return {"collegato": True, "mio": mio, "puoi_collegare": box_mio.acceso(),
+    return {"collegato": True, "mio": mio, "puoi_collegare": bool(utente) and box_mio.acceso(),
             "cartella": box.CARTELLA,
             "file": [{"id": f["id"], "nome": f["nome"], "byte": f.get("byte") or 0,
                       "letto": f["id"] in gia,

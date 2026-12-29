@@ -289,3 +289,26 @@ def test_col_token_scaduto_nemmeno_il_caricamento_prende_roba_altrui(c, monkeypa
     r = c.post("/api/ingest", data={"deposito": "111"})
     assert r.status_code >= 400
     assert preso == [], "non si e' nemmeno provato a prendere"
+
+
+def test_a_casa_non_si_offre_di_collegare_box(c, monkeypatch, pulito):
+    """Il Box personale e' di chi ha un account. A casa si legge quello del
+    connettore, e _la_sua_via(None) non guarda nemmeno: la voce sarebbe un
+    pulsante che porta a un 401."""
+    from server import avvio
+    monkeypatch.setattr(avvio.box, "GATEWAY", "http://finto/gateway")
+    monkeypatch.setattr(avvio.box_mio, "acceso", lambda: True)
+    monkeypatch.setattr(avvio.box, "da_leggere", lambda **k: [])
+    monkeypatch.setenv("TOKEN", "abc")
+    d = c.get("/api/deposito", headers={"authorization": "Bearer abc"}).json()
+    assert d["puoi_collegare"] is False
+
+
+def test_chi_ha_un_account_invece_si(c, monkeypatch, pulito):
+    from server import avvio
+    monkeypatch.setattr(avvio.box, "GATEWAY", "http://finto/gateway")
+    monkeypatch.setattr(avvio.box_mio, "acceso", lambda: True)
+    monkeypatch.setattr(avvio.box_mio, "collegato", lambda u: False)
+    monkeypatch.setattr(avvio.box, "da_leggere", lambda **k: [])
+    entra_come(c, monkeypatch, "user_aa")
+    assert c.get("/api/deposito").json()["puoi_collegare"] is True
