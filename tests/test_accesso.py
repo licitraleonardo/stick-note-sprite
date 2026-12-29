@@ -411,3 +411,57 @@ def test_un_cookie_col_token_sbagliato_non_apre(c, pulito, monkeypatch):
     monkeypatch.setenv("TOKEN", "unsegreto")
     c.cookies.set("stick-note-token", "quasi-unsegreto")
     assert c.post("/api/ingest").status_code == 401
+
+
+def test_due_persone_sullo_stesso_computer_non_si_mescolano():
+    """Il guaio: la pagina riempie il browser solo se il server ha qualcosa
+    (rev > 0). Con una bacheca nuova non riempiva niente, e l'app trovava
+    in localStorage quella di prima - di un altro account, o di casa."""
+    from server.avvio import marchio_browser
+    assert marchio_browser("user_aa", "") != marchio_browser("user_bb", "")
+    assert marchio_browser("user_aa", "") != marchio_browser(None, "")
+
+
+def test_la_bacheca_di_casa_resta_dove_sta():
+    """Chi ha la sua bacheca nel browser da prima non deve vedersela sparire."""
+    from server.avvio import marchio_browser
+    assert marchio_browser(None, "") == ""
+    assert marchio_browser("", "") == ""
+
+
+def test_due_bacheche_della_stessa_persona_restano_separate():
+    from server.avvio import marchio_browser
+    assert marchio_browser("user_aa", "") != marchio_browser("user_aa", "altra")
+
+
+def test_la_stessa_bacheca_ha_sempre_lo_stesso_nome():
+    """Se cambiasse a ogni visita, ogni volta si ripartirebbe da vuoto."""
+    from server.avvio import marchio_browser
+    assert marchio_browser("user_aa", "x") == marchio_browser("user_aa", "x")
+
+
+def test_il_nome_non_dice_chi_sei():
+    """Finisce nell'HTML: che non ci sia scritto l'identificativo vero."""
+    from server.avvio import marchio_browser
+    assert "user_aa" not in marchio_browser("user_aa", "")
+
+
+def test_il_nome_e_fatto_di_caratteri_buoni_per_una_chiave():
+    """Diventa un prefisso di localStorage e un nome di database."""
+    import re
+    from server.avvio import marchio_browser
+    for u, sp in (("user_aa", ""), ("user_bb", "seconda")):
+        assert re.match(r"^[A-Za-z0-9-]+$", marchio_browser(u, sp))
+
+
+def test_la_pagina_dice_al_browser_sotto_che_nome_salvare(c, monkeypatch, tmp_path):
+    """Il giro vero: due persone chiedono la pagina, e l'HTML che ricevono
+    non dice lo stesso nome. Senza questo si passavano la bacheca."""
+    import re
+    pagine = {}
+    for chi in ("user_aa", "user_bb"):
+        entra_come(c, monkeypatch, chi)
+        h = c.get("/").text
+        pagine[chi] = (re.search(r'<html[^>]*data-spazio="([^"]*)"', h) or [None, ""])[1]
+    assert pagine["user_aa"] and pagine["user_bb"]
+    assert pagine["user_aa"] != pagine["user_bb"]

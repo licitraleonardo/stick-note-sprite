@@ -8,6 +8,7 @@ Niente di quello che c'e' in bacheca/ viene modificato: crea_app accetta da
 fuori le funzioni che parlano col mondo, e FastAPI accetta rotte aggiunte dopo.
 """
 
+import hashlib
 import os
 import secrets
 import json
@@ -368,6 +369,31 @@ def _quale(request, utente):
     return sp if bacheche.esiste(utente, sp) else ""
 
 
+def marchio_browser(utente, spazio):
+    """Il prefisso con cui questa bacheca tiene i suoi dati NEL BROWSER.
+
+    Non e' lo spazio sul server: quello dice quale file leggere, questo
+    dice sotto quale nome l'app salva in localStorage e come si chiama
+    il database delle immagini. L'app ce l'ha da sempre (data-spazio),
+    serviva a tenere separata la bacheca di giurisprudenza.
+
+    Perche' ci va dentro l'utente. Due bacheche diverse aperte nello
+    stesso browser finivano sotto le stesse chiavi: entrando con un
+    account nuovo ci si ritrovava davanti la bacheca di prima - e al
+    primo salvataggio gliela si spediva su come propria. Succedeva
+    perche' la pagina riempie il browser solo quando il server ha
+    qualcosa da dare (rev > 0): per una bacheca vuota non riempiva
+    niente, e quello che c'era restava li'.
+
+    Casa resta senza prefisso: chi ha la sua bacheca nel browser da
+    prima di tutto questo non deve vedersela sparire.
+    """
+    if not utente:
+        return spazio
+    corto = hashlib.sha256(utente.encode("utf-8")).hexdigest()[:8]
+    return "u" + corto + (("-" + spazio) if spazio else "") + "-"
+
+
 @app.get("/api/bacheche")
 def le_bacheche(request: Request):
     """Le bacheche di chi e' entrato. Senza account, una sola e basta."""
@@ -614,12 +640,14 @@ def pagina(request: Request, token: str = ""):
     testo = testo.replace(
         SEGNAPOSTO,
         '<script type="application/json" id="bacheca-server">' + dentro + "</script>", 1)
-    if spazio:
+    marchio = marchio_browser(utente, spazio)
+    if marchio:
         # data-spazio l'app ce l'ha da sempre: prefissa le chiavi in
         # localStorage e cambia database per le immagini. Serviva a tenere
-        # separata la bacheca di giurisprudenza; qui tiene separate due
-        # bacheche della stessa persona, senza toccare una riga dell'app.
-        testo = testo.replace("<html ", '<html data-spazio="%s" ' % spazio, 1)
+        # separata la bacheca di giurisprudenza; qui tiene separate le
+        # bacheche di persone diverse sullo stesso computer, senza toccare
+        # una riga dell'app.
+        testo = testo.replace("<html ", '<html data-spazio="%s" ' % marchio, 1)
     return HTMLResponse(testo, headers={"cache-control": "no-store"})
 
 
