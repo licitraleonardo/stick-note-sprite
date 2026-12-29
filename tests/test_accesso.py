@@ -380,3 +380,27 @@ def test_un_nome_storto_non_cancella_cartelle_a_caso(pulito):
     for brutto in ("../..", "a/b", "", None):
         with pytest.raises(ValueError):
             bacheca.cancella_tutto(brutto)
+
+
+def test_col_token_nel_cookie_l_agente_lavora(c, pulito, monkeypatch):
+    """Chi apre la bacheca con ?token= deve poterla anche riempire.
+
+    L'app chiama /api/ingest da se' e il token non ce l'ha: ce l'ha la
+    pagina, nel cookie. Guardare solo l'intestazione voleva dire bacheca
+    sola lettura per chi entra dal link.
+    """
+    monkeypatch.delenv("SENZA_TOKEN", raising=False)
+    monkeypatch.setenv("TOKEN", "unsegreto")
+    assert c.post("/api/ingest").status_code == 401, "senza niente non si passa"
+    c.cookies.set("stick-note-token", "unsegreto")
+    assert c.post("/api/ingest").status_code != 401, "col cookie si passa la porta"
+    c.cookies.clear()
+    r = c.post("/api/ingest", headers={"authorization": "Bearer unsegreto"})
+    assert r.status_code != 401, "e con l'intestazione come prima"
+
+
+def test_un_cookie_col_token_sbagliato_non_apre(c, pulito, monkeypatch):
+    monkeypatch.delenv("SENZA_TOKEN", raising=False)
+    monkeypatch.setenv("TOKEN", "unsegreto")
+    c.cookies.set("stick-note-token", "quasi-unsegreto")
+    assert c.post("/api/ingest").status_code == 401

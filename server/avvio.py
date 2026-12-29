@@ -87,9 +87,26 @@ async def chiedi_il_token(request: Request, chiama):
         utente = chi_sei(request)
         if utente:
             _dillo_alla_quota(request, utente)
-        elif not bacheca.token_giusto(request.headers.get("authorization", "")):
+        elif not _ha_il_token(request):
             return JSONResponse({"detail": "token mancante o sbagliato"}, status_code=401)
     return await chiama(request)
+
+
+def _ha_il_token(request):
+    """Il token, nell'intestazione o nel cookie. Vanno bene tutti e due.
+
+    L'intestazione la mette chi chiama da fuori (curl, l'automation). Il
+    cookie ce l'ha la pagina, che lo scrive quando arriva da ?token=.
+    Guardare solo l'intestazione voleva dire che chi apriva la bacheca
+    col token la vedeva ma non poteva far lavorare l'agente: l'app chiama
+    /api/ingest da se', e il token non ce l'ha. /api/bacheca li accettava
+    gia' tutti e due; qui era rimasto indietro.
+
+    Il cookie e' SameSite=Strict, quindi parte solo dai clic dentro la
+    bacheca: un'altra pagina non puo' farlo spendere per conto nostro.
+    """
+    return (bacheca.token_giusto(request.headers.get("authorization", ""))
+            or bacheca.token_giusto(request.cookies.get(COOKIE, "")))
 
 
 def chi_sei(request):
