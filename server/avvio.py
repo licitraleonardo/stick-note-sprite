@@ -33,9 +33,9 @@ from fastapi.responses import (HTMLResponse, JSONResponse,            # noqa: E4
                                RedirectResponse, Response)
 from fastapi.staticfiles import StaticFiles                          # noqa: E402
 
-from . import (agente, avvisi, bacheca, bacheche, box, consumi, deepgram,  # noqa: E402
-               box_mio, detta, benvenuto, pinecone, profilo, promemoria,
-               resend, ricerca, sessione, workos)
+from . import (agente, avvisi, bacheca, bacheche, box, consumi, copia,  # noqa: E402
+               deepgram, box_mio, detta, benvenuto, pinecone, profilo,
+               promemoria, resend, ricerca, sessione, workos)
 
 # trascrivi= e' un parametro che crea_app ha sempre avuto, nato per i test:
 # qui ci passiamo Deepgram e il sottomodulo non se ne accorge nemmeno.
@@ -67,7 +67,7 @@ SITO = RADICE / "sito"
 # le rotte che costano soldi: con un indirizzo pubblico, senza token qui
 # chiunque passi di qua puo' far spendere la chiave di qualcun altro
 A_PAGAMENTO = ("/api/onboarding", "/api/ingest", "/api/nota", "/api/giro",
-               "/api/dettatura", "/api/avvisi", "/api/indicizza")
+               "/api/dettatura", "/api/avvisi", "/api/indicizza", "/api/copia")
 # Queste non costano niente, quindi non stanno li' sopra, ma raccontano
 # cose di chi ospita: come si chiamano i file nella sua cartella, quanto
 # ha speso oggi. Chi non e' entrato non ha motivo di saperlo - e a chi

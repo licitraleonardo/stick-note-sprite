@@ -46,10 +46,12 @@ def disponibile():
     return bool(gateway() and destinatario())
 
 
-def manda(oggetto, testo, a=None, html=None, cliente=None):
+def manda(oggetto, testo, a=None, html=None, cliente=None, allegati=None):
     """Manda un'email e torna l'id che Resend le da'.
 
     `a` puo' essere una stringa o una lista: Resend vuole una lista.
+    `allegati`: [{"filename": ..., "content": <base64>}], come li vuole
+    Resend. Servono alla copia della bacheca, che si manda da sola.
     """
     dove = gateway()
     if not dove:
@@ -61,6 +63,8 @@ def manda(oggetto, testo, a=None, html=None, cliente=None):
              "subject": oggetto, "text": testo}
     if html:
         corpo["html"] = html
+    if allegati:
+        corpo["attachments"] = list(allegati)
     mio = cliente or httpx.Client(timeout=timeout())
     try:
         r = mio.post(dove + "/emails", json=corpo)
