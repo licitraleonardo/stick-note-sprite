@@ -65,19 +65,31 @@ def attacca(q, percorso):
             q._usate = {(str(c), str(t)): int(n)
                         for c, t, n in (salvato.get("usate") or []) if n}
 
+    # Il percorso sta in una cella, non nella chiusura: attaccare una seconda
+    # volta deve poterlo cambiare. Prima i metodi gia' avvolti si saltavano, e
+    # il percorso nuovo finiva nel nulla senza un errore - la quota continuava
+    # a scrivere sul file di prima. Un test che sposta la cartella in una
+    # temporanea non vedeva nascere niente, e aveva ragione.
+    dove = getattr(q, "_dove_sul_disco", None)
+    if dove is None:
+        dove = [percorso]
+        q._dove_sul_disco = dove
+    else:
+        dove[0] = percorso
+
     penna = threading.Lock()
 
     def salva():
         with penna:                                 # il lock della quota e' gia' libero qui
             with q._lock:
                 giorno, usate, spesa = q._giorno.isoformat(), dict(q._usate), q._spesa
-            scrivi(percorso, giorno, usate, spesa)
+            scrivi(dove[0], giorno, usate, spesa)
 
     for nome in CAMBIANO:
-        vecchio = getattr(q, nome)
-        if getattr(vecchio, "_su_disco", False):
-            continue                                # gia' attaccato
-        setattr(q, nome, _avvolgi(vecchio, salva))
+        era = getattr(q, nome)
+        if getattr(era, "_su_disco", False):
+            continue                                # gia' avvolto: la cella basta
+        setattr(q, nome, _avvolgi(era, salva))
 
     return (salvato or {}).get("spesa") or 0.0
 

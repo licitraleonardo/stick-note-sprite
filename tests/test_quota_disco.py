@@ -97,3 +97,15 @@ def test_attaccarlo_due_volte_non_raddoppia(tmp_path, Quota):
     q.segna_spesa(2.0)
     assert q.spesa_oggi() == 2.0
     assert json.loads(f.read_text())["spesa"] == 2.0
+
+
+def test_attaccarla_di_nuovo_sposta_il_file(tmp_path, Quota):
+    """Prima il percorso nuovo spariva in silenzio: restava quello di prima."""
+    from server.quota_disco import attacca
+    q = Quota()
+    attacca(q, tmp_path / "primo.json")
+    q.segna_spesa(0.5)
+    attacca(q, tmp_path / "secondo.json")
+    q.segna_spesa(0.25)
+    assert (tmp_path / "secondo.json").exists(), "scriveva ancora sul primo file"
+    assert json.loads((tmp_path / "secondo.json").read_text(encoding="utf-8"))["spesa"] == 0.75

@@ -84,3 +84,54 @@ def test_senza_token_nell_ambiente_il_giro_si_guarda(c):
 
 def test_la_salute_resta_aperta(c):
     assert c.get("/api/salute").status_code == 200
+
+
+# --- il giro spende, quindi il tetto deve vederlo ---
+
+def _agente_finto(monkeypatch, costo):
+    """Un giro che non chiama nessuno e dice di aver speso quello che gli diciamo."""
+    from server import agente
+    monkeypatch.setattr(agente, "giro", lambda **k: {
+        "letti": ["prova.md"], "stick": 2, "rev": 1, "gruppi": ["Prova"],
+        "in_cartella": 1, "saltati": [], "costo": costo})
+
+
+def _aspetta_la_fine(c, secondi=5.0):
+    """Il POST torna subito e il giro continua in un thread: qui lo si aspetta."""
+    import time
+    for _ in range(int(secondi * 50)):
+        if not c.get("/api/giro").json()["in_corso"]:
+            return
+        time.sleep(0.02)
+    raise AssertionError("il giro non finisce piu'")
+
+
+def test_il_giro_segna_quello_che_spende(c, monkeypatch):
+    """Per mesi l'ha speso di nascosto: la quota la guardavano solo le persone."""
+    from server.avvio import app as applicazione
+    _agente_finto(monkeypatch, 0.37)
+    prima = applicazione.state.quota.spesa_oggi()
+    assert c.post("/api/giro").json()["avviato"] is True
+    _aspetta_la_fine(c)
+    assert applicazione.state.quota.spesa_oggi() == round(prima + 0.37, 4)
+
+
+def test_col_tetto_finito_il_giro_non_parte(c, monkeypatch):
+    from server.avvio import app as applicazione
+    _agente_finto(monkeypatch, 0.01)
+    monkeypatch.setattr(applicazione.state.quota, "spesa_finita", lambda: True)
+    r = c.post("/api/giro").json()
+    assert r["avviato"] is False and r["spesa_finita"] is True
+
+
+def test_e_la_spesa_del_giro_finisce_sul_disco(c, monkeypatch, pulito):
+    """Lo Sprite si addormenta: un tetto che non sopravvive non serve."""
+    import json
+    from server import quota_disco
+    from server.avvio import app as applicazione
+    _agente_finto(monkeypatch, 0.11)
+    quota_disco.attacca(applicazione.state.quota, pulito / "quota.json")
+    c.post("/api/giro")
+    _aspetta_la_fine(c)
+    salvato = json.loads((pulito / "quota.json").read_text(encoding="utf-8"))
+    assert salvato["spesa"] >= 0.11

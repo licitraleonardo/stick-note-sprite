@@ -315,12 +315,25 @@ def avvia_giro(corpo: dict = Body(default={})):
     """
     if _giro["in_corso"]:
         return {"avviato": False, "in_corso": True}
+    # Il giro spende come tutto il resto, e per mesi lo faceva senza che il
+    # tetto se ne accorgesse: la quota la consultavano solo le richieste
+    # arrivate da una persona, e l'agente che si sveglia da solo ogni quarto
+    # d'ora non e' una persona. Un tetto che il principale consumatore non
+    # guarda non e' un tetto.
+    q = app.state.quota
+    if q.spesa_finita():
+        return {"avviato": False, "in_corso": False, "spesa_finita": True}
     limite = corpo.get("limite") if isinstance(corpo, dict) else None
     cartella = corpo.get("cartella") if isinstance(corpo, dict) else None
 
     def lavora():
         try:
-            _giro["ultimo"] = agente.giro(limite=int(limite or 6), cartella=cartella)
+            esito = agente.giro(limite=int(limite or 6), cartella=cartella)
+            # Si segna quello che il giro dice di aver speso. Se il giro muore
+            # a meta', quel numero non c'e' e la spesa gia' fatta si perde:
+            # meglio di adesso, che la perde sempre.
+            q.segna_spesa(esito.get("costo") or 0)
+            _giro["ultimo"] = esito
             _giro["errore"] = None
         except Exception as e:
             _giro["errore"] = "{}: {}".format(type(e).__name__, e)
