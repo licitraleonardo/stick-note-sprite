@@ -151,8 +151,13 @@ def test_la_pagina_di_un_altra_bacheca_tiene_le_chiavi_separate(c, pulito, monke
     """data-spazio prefissa localStorage: due bacheche non si mescolano.
 
     L'app ce l'ha da sempre - serviva alla versione di giurisprudenza - e
-    qui tiene separate due bacheche della stessa persona senza che nell'app
-    cambi una riga.
+    qui tiene separate le bacheche senza che nell'app cambi una riga.
+
+    Prima questo test chiedeva che la PRIMA bacheca restasse senza
+    prefisso. Era il bug: senza prefisso finiva sotto le stesse chiavi
+    della prima bacheca di chiunque altro apra la pagina su quel
+    computer. Ora ogni bacheca di chi ha un account ne ha uno; resta
+    senza solo casa, che un account non ce l'ha.
     """
     monkeypatch.setattr(workos, "disponibile", lambda: False)
     entra(c, "user_due")
@@ -163,6 +168,10 @@ def test_la_pagina_di_un_altra_bacheca_tiene_le_chiavi_separate(c, pulito, monke
         t = c.get(url).text
         return t[t.index("<html"):t.index(">", t.index("<html")) + 1]
 
-    assert 'data-spazio="%s"' % v["id"] in tag("/?b=" + v["id"])
-    assert "data-spazio" not in tag("/"), "la prima resta senza prefisso"
-    assert "data-spazio" not in tag("/?b=bnonesiste"), "una non sua riporta alla sua"
+    import re
+    quale = lambda u: (re.search(r'data-spazio="([^"]*)"', tag(u)) or [None, ""])[1]
+    prima, altra = quale("/"), quale("/?b=" + v["id"])
+    assert prima and altra, "ogni bacheca di chi ha un account ha il suo nome"
+    assert prima != altra, "due bacheche sue non si mescolano"
+    assert v["id"] in altra, "si vede di quale bacheca si tratta"
+    assert quale("/?b=bnonesiste") == prima, "una non sua riporta alla sua"
