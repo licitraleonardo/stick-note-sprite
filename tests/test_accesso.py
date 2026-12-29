@@ -249,10 +249,17 @@ def test_senza_accesso_collegato_niente_cambia(c, monkeypatch):
 # ---------- quanto ti resta ----------
 
 def test_quanto_dice_le_prove_di_tutti_i_tipi(c):
+    """I tipi ci sono ancora; quanto valgono dipende da QUOTA_LIBERA.
+
+    Accesa (il default) non c'e' limite per persona e la risposta lo dice
+    con -1, che e' quello che l'app legge per tacere invece di scrivere
+    "prove rimaste: -1".
+    """
     d = c.get("/api/quanto").json()
     assert set(d["prove"]) == {"onboarding", "ingest", "nota", "dettatura"}
-    assert d["prove"]["ingest"]["in_tutto"] >= 1
-    assert d["spesa"]["tetto"] > 0
+    assert d["prove"]["ingest"]["in_tutto"] == -1, "senza limite"
+    assert d["prove"]["ingest"]["restano"] == -1
+    assert d["spesa"]["tetto"] > 0, "il tetto invece c'e' sempre"
 
 
 def test_le_prove_sono_di_chi_e_entrato_non_della_rete(c, monkeypatch):

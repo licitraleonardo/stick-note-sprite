@@ -127,14 +127,20 @@ def test_col_tetto_finito_il_giro_non_parte(c, monkeypatch):
 def test_e_la_spesa_del_giro_finisce_sul_disco(c, monkeypatch, pulito):
     """Lo Sprite si addormenta: un tetto che non sopravvive non serve."""
     import json
-    from server import quota_disco
+    from app.quota import Quota
+    from server import consumi
     from server.avvio import app as applicazione
     _agente_finto(monkeypatch, 0.11)
-    quota_disco.attacca(applicazione.state.quota, pulito / "quota.json")
-    c.post("/api/giro")
-    _aspetta_la_fine(c)
-    salvato = json.loads((pulito / "quota.json").read_text(encoding="utf-8"))
-    assert salvato["spesa"] >= 0.11
+    prima = applicazione.state.quota
+    applicazione.state.quota = Quota(archivio=consumi.SuDisco())
+    try:
+        c.post("/api/giro")
+        _aspetta_la_fine(c)
+        salvato = json.loads((pulito / "consumi.json").read_text(encoding="utf-8"))
+        oggi = sorted(salvato["giorni"])[-1]
+        assert salvato["giorni"][oggi]["spesa"] >= 0.11
+    finally:
+        applicazione.state.quota = prima
 
 
 # --- scegliere i file invece di subirli tutti ---

@@ -24,8 +24,8 @@ from fastapi.responses import (HTMLResponse, JSONResponse,            # noqa: E4
                                RedirectResponse, Response)
 from fastapi.staticfiles import StaticFiles                          # noqa: E402
 
-from . import (agente, avvisi, bacheca, bacheche, box, deepgram,     # noqa: E402
-               detta, benvenuto, pinecone, promemoria, quota_disco,
+from . import (agente, avvisi, bacheca, bacheche, box, consumi, deepgram,  # noqa: E402
+               detta, benvenuto, pinecone, promemoria,
                resend, ricerca, sessione, workos)
 
 # trascrivi= e' un parametro che crea_app ha sempre avuto, nato per i test:
@@ -36,12 +36,14 @@ app = crea_app(
     detta_apri=detta.connetti if deepgram.disponibile() else None,
     # i file che uno sceglie dalla cartella invece di ripescarli dal disco
     da_deposito=box.prendi if box.GATEWAY else None,
+    archivio_quota=consumi.SuDisco(),
 )
 promemoria.applica()        # anche una cosa da fare merita il suo stick
 
-# Il tetto di spesa del sottomodulo sta in memoria, e qui lo Sprite si
-# addormenta: senza questo, ogni risveglio ridarebbe 10 euro da spendere.
-_gia_speso = quota_disco.attacca(app.state.quota, bacheca.CARTELLA / "quota.json")
+# Il conto sta su disco (archivio_quota, qui sopra): lo Sprite si addormenta,
+# e un tetto che riparte a ogni risveglio non e' un tetto. Quanto si e' gia'
+# speso oggi lo si rilegge da li', per dirlo nel log all'avvio.
+_gia_speso = app.state.quota.spesa_oggi()
 SITO = RADICE / "sito"
 # le rotte che costano soldi: con un indirizzo pubblico, senza token qui
 # chiunque passi di qua puo' far spendere la chiave di qualcun altro
