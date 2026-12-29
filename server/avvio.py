@@ -40,7 +40,9 @@ from . import (agente, avvisi, bacheca, bacheche, box, consumi, deepgram,  # noq
 # qui ci passiamo Deepgram e il sottomodulo non se ne accorge nemmeno.
 def _dal_deposito(ids, request=None):
     """I file scelti, dal Box di chi chiede o da quello della demo."""
-    via = _la_sua_via(chi_sei(request)) if request is not None else None
+    via, suo = _la_sua_via(chi_sei(request)) if request is not None else (None, False)
+    if suo and via is None:
+        raise RuntimeError("il collegamento con Box e' scaduto: ricollegalo dal menu")
     if via is None and not box.GATEWAY:
         raise RuntimeError("nessun Box collegato")
     return box.prendi(ids, via=via)
@@ -218,10 +220,14 @@ def deposito(request: Request):
     quali hanno gia' prodotto stick, cosi' non li rifai per sbaglio.
     """
     utente = chi_sei(request)
-    via = _la_sua_via(utente)
+    via, suo = _la_sua_via(utente)
     # Chi non ha collegato il suo Box vede la cartella della demo, che e'
     # quella del connettore: fatta di documenti inventati, e scritto nel
     # README. Chi lo collega vede la sua, e non vede piu' quella.
+    if suo and via is None:
+        return {"collegato": True, "mio": True, "puoi_collegare": True,
+                "scaduto": True, "errore": "il collegamento con Box e' scaduto",
+                "cartella": "", "file": []}
     if via is None and not box.GATEWAY:
         return {"collegato": False, "mio": False, "puoi_collegare": box_mio.acceso(),
                 "cartella": "", "file": []}
@@ -241,13 +247,23 @@ def deposito(request: Request):
 
 
 def _la_sua_via(utente):
-    """La strada per il Box di questa persona, se ne ha collegato uno."""
+    """La strada per il Box di questa persona: (via, suo).
+
+    `suo` dice che questa persona HA collegato Box, anche quando la via
+    non si e' potuta aprire. Serve a non farla ricadere sulla cartella
+    della demo - che e' di un altro - solo perche' un token e' scaduto:
+    meglio dirle di ricollegarlo che mostrarle la roba di qualcun altro
+    senza che se ne accorga.
+    """
     if not utente or not box_mio.acceso():
-        return None
+        return None, False
+    suo = box_mio.collegato(utente)
+    if not suo:
+        return None, False
     try:
-        return box_mio.via_di(utente)
+        return box_mio.via_di(utente), True
     except Exception:
-        return None                 # token morto: si ricade sulla cartella della demo
+        return None, True           # collegato ma il token non va piu'
 
 
 @app.get("/api/box/collega")

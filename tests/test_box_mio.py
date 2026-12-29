@@ -256,3 +256,36 @@ def test_il_deposito_dice_se_e_il_tuo_box(c, monkeypatch, pulito):
     d = c.get("/api/deposito").json()
     assert d["collegato"] is False and d["mio"] is False
     assert d["puoi_collegare"] is True, "cosi' il menu sa che puo' offrirlo"
+
+
+def test_se_il_token_scade_non_si_vede_la_cartella_di_un_altro(c, monkeypatch, pulito):
+    """Il caso brutto: hai collegato Box, il token muore, e ti ritrovi
+    davanti la cartella della demo - che e' di qualcun altro - senza che
+    niente te lo dica. Meglio dire che e' scaduto."""
+    from server import avvio
+    monkeypatch.setattr(avvio.box, "GATEWAY", "http://finto/gateway")
+    monkeypatch.setattr(avvio.box_mio, "acceso", lambda: True)
+    monkeypatch.setattr(avvio.box_mio, "collegato", lambda u: True)
+    monkeypatch.setattr(avvio.box_mio, "via_di",
+                        lambda u: (_ for _ in ()).throw(box_mio.ErroreBox("refresh morto")))
+    monkeypatch.setattr(avvio.box, "da_leggere",
+                        lambda **k: [{"id": "1", "nome": "della-demo.pdf", "byte": 1}])
+    entra_come(c, monkeypatch, "user_aa")
+    d = c.get("/api/deposito").json()
+    assert d["scaduto"] is True and d["mio"] is True
+    assert d["file"] == [], "non un file che non e' suo"
+
+
+def test_col_token_scaduto_nemmeno_il_caricamento_prende_roba_altrui(c, monkeypatch, pulito):
+    from server import avvio
+    monkeypatch.setattr(avvio.box, "GATEWAY", "http://finto/gateway")
+    monkeypatch.setattr(avvio.box_mio, "acceso", lambda: True)
+    monkeypatch.setattr(avvio.box_mio, "collegato", lambda u: True)
+    monkeypatch.setattr(avvio.box_mio, "via_di",
+                        lambda u: (_ for _ in ()).throw(box_mio.ErroreBox("refresh morto")))
+    preso = []
+    monkeypatch.setattr(avvio.box, "prendi", lambda ids, via=None: preso.append(ids))
+    entra_come(c, monkeypatch, "user_aa")
+    r = c.post("/api/ingest", data={"deposito": "111"})
+    assert r.status_code >= 400
+    assert preso == [], "non si e' nemmeno provato a prendere"

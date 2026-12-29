@@ -379,6 +379,7 @@
          staccaQ: "Scollego Box? La cartella resta dov'e', questa bacheca non la legge piu'.",
          boxCollegato: "Box collegato: la tua cartella e' in «Carica e riassumi»",
          boxNo: "Box non si e' collegato",
+         boxScaduto: "Ricollega Box",
          nonRiesco: "Non ci riesco"},
     en: {entra: "Sign in", esci: "Sign out",
          chiudi: "Close account",
@@ -394,6 +395,7 @@
          staccaQ: "Disconnect Box? The folder stays where it is, this board stops reading it.",
          boxCollegato: "Box connected: your folder is in \u201cUpload and summarize\u201d",
          boxNo: "Box did not connect",
+         boxScaduto: "Reconnect Box",
          nonRiesco: "Cannot do it"}
   };
   /* Si guarda al momento di scrivere, non adesso: questo file gira prima
@@ -415,12 +417,15 @@
     fetch(con("/api/deposito")).then(function (r) { return r.ok ? r.json() : null; })
       .then(function (d) {
         if (!d || !d.puoi_collegare) return;      /* il server non sa farlo */
-        var P = parole(), mio = !!d.mio;
+        var P = parole(), mio = !!d.mio, scaduto = !!d.scaduto;
+        /* Scaduto: la voce lo dice e il clic rimanda da Box. Senza, uno
+           vedrebbe "Box collegato" e una cartella vuota, e darebbe la
+           colpa alla bacheca. */
         metti("box", {
-          voce: mio ? P.staccaBox : P.collegaBox,
-          ck: mio ? true : undefined,
+          voce: scaduto ? P.boxScaduto : (mio ? P.staccaBox : P.collegaBox),
+          ck: (mio && !scaduto) ? true : undefined,
           fai: function () {
-            if (!mio) { location.href = "/api/box/collega"; return; }
+            if (!mio || scaduto) { location.href = "/api/box/collega"; return; }
             if (!window.confirm(P.staccaQ)) return;
             fetch("/api/box/stacca", {method: "POST"})
               .then(function () { location.reload(); })
