@@ -288,10 +288,16 @@
          dell'app, premuti per chi ha detto di si'. */
       var sum = document.getElementById("sumBtn");
       if (sum) sum.click();
-      setTimeout(function () {
+      /* il chip della cartella compare quando il server ha risposto, e
+         quanto ci mette non lo sappiamo: si aspetta che arrivi invece di
+         indovinare un numero di millisecondi. Dopo quattro secondi si
+         lascia perdere: il pannello e' aperto, il chip lo preme lui. */
+      var t = 0;
+      var occhio = setInterval(function () {
         var da = document.getElementById("sBox");
-        if (da && !da.hidden) da.click();
-      }, 400);
+        if (da && !da.hidden) { clearInterval(occhio); da.click(); return; }
+        if (++t > 20) clearInterval(occhio);
+      }, 200);
     });
   }
 
