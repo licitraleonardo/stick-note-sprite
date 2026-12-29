@@ -89,13 +89,36 @@ gets migrated anywhere.
 You can sign out from the menu, and close the account from the same place: that
 takes everything away — boards, images, session — and says so before it does it.
 
-**Boards are per account; the Box folder is not.** The connector belongs to the
-Sprite, not to whoever signed in, so everyone who opens this deployment reads
-the *same* folder — the owner's. That is fine for a demo built on a folder of
-invented documents, and it is how you can try "From Box" without plugging in a
-Box account of your own. It is not how you would run this for real: there, each
-account would bring its own connector. Worth knowing before you drop anything
-private in that folder.
+**Your Box, or the demo's.** A Sprites connector belongs to the Fly
+organization, not to whoever signed in — the CLI says so plainly: connectors
+are set up "from the dashboard", with a `setup_url` "for a person". So the
+connector alone would have everyone reading the same folder: the owner's.
+
+So there are two roads to Box, and `box.Via` says which one a call is taking:
+
+- **the connector**, for the demo folder of invented documents. No credential
+  on the Sprite, nothing to steal, nothing to rotate — and it is the Sprites
+  connector this entry is built on.
+- **your own Box**, through *Connect your Box* in the menu: plain OAuth 2.0,
+  done by the app. From then on *From Box* shows **your** folder, and the
+  "already read" marks are yours.
+
+Tokens live next to your board, encrypted. That is not a vault — anyone inside
+the Sprite finds the key too — but they do not sit in the clear in a backup or
+a disk image. Box rotates the refresh token on every renewal, so it gets
+rewritten; otherwise you would find yourself disconnected without having done
+anything.
+
+**Reminders go to whoever wrote them.** The email address comes from WorkOS at
+sign-in and is kept beside the board, so closing the account takes it along.
+One caveat that is configuration, not code: with Resend's shared
+`onboarding@resend.dev` sender, mail only reaches the Resend account owner. A
+verified domain is what makes reminders actually reach other people.
+
+**Usage, not tries.** There used to be a per-person allowance — three files,
+ten notes a day. It was the brake of a demo with no sign-in. Now the brake is a
+spending cap, one, and *Usage* in the menu shows it coming: what today cost,
+how much of it is yours, and the last two weeks as bars.
 
 ## Connectors, and one thing worth knowing
 
