@@ -465,3 +465,35 @@ def test_la_pagina_dice_al_browser_sotto_che_nome_salvare(c, monkeypatch, tmp_pa
         pagine[chi] = (re.search(r'<html[^>]*data-spazio="([^"]*)"', h) or [None, ""])[1]
     assert pagine["user_aa"] and pagine["user_bb"]
     assert pagine["user_aa"] != pagine["user_bb"]
+
+
+def test_chi_passa_di_qua_non_vede_la_cartella_di_chi_ospita(c, pulito, monkeypatch):
+    """Non costa niente, quindi non era dietro la guardia. Ma dice come si
+    chiamano i file nella cartella di un altro, e a chi non puo' caricare
+    niente quell'elenco non serve."""
+    monkeypatch.delenv("SENZA_TOKEN", raising=False)   # la suite gira a porta aperta
+    assert c.get("/api/deposito").status_code == 401
+
+
+def test_chi_passa_di_qua_non_vede_quanto_si_e_speso(c, pulito, monkeypatch):
+    monkeypatch.delenv("SENZA_TOKEN", raising=False)
+    assert c.get("/api/consumi").status_code == 401
+
+
+def test_chi_e_entrato_li_vede_eccome(c, monkeypatch, pulito):
+    monkeypatch.delenv("SENZA_TOKEN", raising=False)
+    entra_come(c, monkeypatch, "user_aa")
+    assert c.get("/api/consumi").status_code == 200
+
+
+def test_e_anche_chi_ha_il_token(c, monkeypatch, pulito):
+    monkeypatch.delenv("SENZA_TOKEN", raising=False)
+    monkeypatch.setenv("TOKEN", "abc")
+    assert c.get("/api/consumi", headers={"authorization": "Bearer abc"}).status_code == 200
+
+
+def test_guardare_la_bacheca_resta_libero(c, pulito, monkeypatch):
+    """Quello che la guardia non deve chiudere: la pagina e i suoi dati."""
+    monkeypatch.delenv("SENZA_TOKEN", raising=False)
+    assert c.get("/api/bacheca").status_code == 200
+    assert c.get("/api/io").status_code == 200

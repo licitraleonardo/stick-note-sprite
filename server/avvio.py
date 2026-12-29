@@ -68,6 +68,11 @@ SITO = RADICE / "sito"
 # chiunque passi di qua puo' far spendere la chiave di qualcun altro
 A_PAGAMENTO = ("/api/onboarding", "/api/ingest", "/api/nota", "/api/giro",
                "/api/dettatura", "/api/avvisi", "/api/indicizza")
+# Queste non costano niente, quindi non stanno li' sopra, ma raccontano
+# cose di chi ospita: come si chiamano i file nella sua cartella, quanto
+# ha speso oggi. Chi non e' entrato non ha motivo di saperlo - e a chi
+# non puo' caricare niente, l'elenco dei file non serve comunque.
+RISERVATE = ("/api/deposito", "/api/consumi")
 PAGINA = SITO / "index.html"
 SEGNAPOSTO = '<script type="application/json" id="bacheca-server">{"rev":0}</script>'
 
@@ -95,7 +100,7 @@ def _dillo_alla_quota(request, utente):
 
 @app.middleware("http")
 async def chiedi_il_token(request: Request, chiama):
-    """Guardia davanti a tutto quello che spende.
+    """Guardia davanti a quello che spende, e a quello che racconta.
 
     Le rotte dell'agente stanno nel sottomodulo e non si toccano: il controllo
     si mette qui davanti, dove passa tutto. Guardare la bacheca resta libero.
@@ -104,7 +109,7 @@ async def chiedi_il_token(request: Request, chiama):
     ognuno abbia il suo agente e non solo la sua bacheca. Quello che
     spende lo tiene a bada la quota, non la porta.
     """
-    if request.url.path in A_PAGAMENTO:
+    if request.url.path in A_PAGAMENTO or request.url.path in RISERVATE:
         utente = chi_sei(request)
         if utente:
             _dillo_alla_quota(request, utente)
