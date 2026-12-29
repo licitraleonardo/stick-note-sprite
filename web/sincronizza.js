@@ -375,10 +375,7 @@
          chiudiPannello: "Chiudi", nonRiesco: "Non ci riesco, riprova",
          unNuovo: "Un file nuovo nella cartella", tantiNuovi: "{} file nuovi nella cartella",
          scegli: "Scegli",
-         prove: {ingest: "letture", nota: "appunti", dettatura: "dettature",
-                 onboarding: "bacheche"},
-         resta: "Quello che resta oggi. Si ricarica a mezzanotte.",
-         finita: "Il tetto di spesa di oggi e' stato raggiunto"},
+         nonRiesco: "Non ci riesco"},
     en: {entra: "Sign in", esci: "Sign out",
          chiudi: "Close account",
          chiudiQ: "Your board and everything in it. This cannot be undone.",
@@ -389,10 +386,7 @@
          chiudiPannello: "Close", nonRiesco: "Cannot do that, try again",
          unNuovo: "One new file in the folder", tantiNuovi: "{} new files in the folder",
          scegli: "Pick",
-         prove: {ingest: "files", nota: "notes", dettatura: "dictations",
-                 onboarding: "boards"},
-         resta: "What is left today. It fills back up at midnight.",
-         finita: "Today's spending cap has been reached"}
+         nonRiesco: "Cannot do it"}
   };
   /* Si guarda al momento di scrivere, non adesso: questo file gira prima
      dell'app, e la lingua sull'<html> la scrive l'app. Letta troppo presto
@@ -401,44 +395,11 @@
     return DETTO[document.documentElement.getAttribute("lang") === "it" ? "it" : "en"];
   }
 
-  /* ---- quanto puoi ancora far lavorare l'agente, oggi ----
-     Le cose che costano hanno un tetto per persona. Dirlo dopo, quando
-     non parte piu' niente, sarebbe scortese: si dice prima, piccolo, e
-     la voce finita diventa rossa. */
-
-  function quanto() {
-    fetch("/api/quanto").then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (d) {
-        if (!d || !d.prove) return;
-        var P = parole(), NOMI = P.prove;
-        /* Il pulsante dell'accesso stava qui sotto e la riga gli faceva
-           posto. Adesso che e' finito nel menu, la riga scende e smette
-           di stare addosso alla prima colonna di stick. */
-        var stile = document.createElement("style");
-        stile.textContent =
-          "#sn-quanto{position:fixed;left:12px;bottom:14px;z-index:60;font:inherit;" +
-          "font-size:11.5px;letter-spacing:.02em;color:var(--muted,#6B675D);" +
-          "background:var(--chip,#fff);border:1px solid var(--line,#ddd);" +
-          "padding:2px 9px;border-radius:999px;pointer-events:none;opacity:.95}" +
-          "#sn-quanto .finita{color:#C4452F;font-weight:600}" +
-          "@media(max-width:420px){#sn-quanto{bottom:74px}}";
-        document.head.appendChild(stile);
-        var riga = document.createElement("div");
-        riga.id = "sn-quanto";
-        var pezzi = [];
-        Object.keys(NOMI).forEach(function (t) {
-          var p = d.prove[t];
-          if (!p) return;
-          pezzi.push('<span class="' + (p.restano ? "" : "finita") + '">' +
-                     p.restano + " " + NOMI[t] + "</span>");
-        });
-        riga.innerHTML = pezzi.join(" · ");
-        riga.title = d.spesa.finita ? P.finita : P.resta;
-        document.body.appendChild(riga);
-      }).catch(function () {});
-  }
-
-  function avvia() { voci(); quanto(); }
+  /* La riga "3 letture - 10 appunti - ..." stava qui: diceva quante prove
+     restavano oggi. Le prove non ci sono piu' - il freno e' il tetto di
+     spesa - e il consumo ha il suo pannello nel menu, che dice quanto
+     costa davvero invece di contare giri. */
+  function avvia() { voci(); }
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", avvia);
