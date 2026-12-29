@@ -115,6 +115,13 @@ One caveat that is configuration, not code: with Resend's shared
 `onboarding@resend.dev` sender, mail only reaches the Resend account owner. A
 verified domain is what makes reminders actually reach other people.
 
+**The board mails itself a copy.** One attachment a day, at 04:00 UTC, through
+the same Resend connector the reminders use. The Sprite's disk survives sleep
+and wake, but it is one disk with no snapshot — and until now the only other
+copy was whatever sat in a browser. Only the home board: the boards of people
+who sign up are theirs, and mailing them to whoever hosts is not something
+anyone asked for. If a day's copy does not arrive, that is the signal.
+
 **Usage, not tries.** There used to be a per-person allowance — three files,
 ten notes a day. It was the brake of a demo with no sign-in. Now the brake is a
 spending cap, one, and *Usage* in the menu shows it coming: what today cost,
