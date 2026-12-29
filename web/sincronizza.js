@@ -186,12 +186,18 @@
      bacheca piena. Adesso l'app chiede a window.snAccesso se c'e' una
      voce da mettere nel suo menu, e noi gliela diamo solo quando ha senso.
   */
-  function accesso() {
+  /* Le voci che l'app non puo' avere da sola, perche' riguardano il server:
+     entrare, uscire, sincronizzare la cartella, chiudere il profilo. L'app
+     tiene window.snVoci e le disegna nel suo menu, in quest'ordine. */
+  function voci() {
+    var mie = [];
+    function rifai() { window.snVoci = mie.slice(); }
+
     fetch("/api/io").then(function (r) { return r.ok ? r.json() : null; })
       .then(function (d) {
         if (!d || !d.acceso) return;           /* nessun accesso collegato */
         if (d.casa && !d.dentro) return;       /* e' la sua bacheca: niente da chiedere */
-        window.snAccesso = {
+        mie.push({
           voce: parole()[d.dentro ? "esci" : "entra"],
           fai: function () {
             if (!d.dentro) { location.href = "/api/entra"; return; }
@@ -199,21 +205,135 @@
               .then(function () { location.href = "/"; })
               .catch(function () {});
           }
+        });
+        /* Chiudere il profilo ha senso solo per chi ne ha uno: la bacheca
+           di casa e' lo Sprite, e quella non si cancella da un menu. */
+        if (d.dentro) {
+          mie.push({
+            voce: parole().chiudi,
+            fai: function () {
+              if (!window.confirm(parole().chiudiQ)) return;
+              fetch("/api/cancella-profilo", {method: "POST"})
+                .then(function () { location.href = "/"; })
+                .catch(function () {});
+            }
+          });
+        }
+        rifai();
+      }).catch(function () {});
+
+    /* La spunta della sincronizzazione: ce l'ha solo chi ha la cartella. */
+    fetch("/api/preferenze").then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d || !d.puoi) return;
+        var su = !!d.sincronizza;
+        var voce = {
+          voce: parole().sincronizza, ck: su,
+          fai: function () {
+            su = !su;
+            voce.ck = su;
+            rifai();
+            fetch("/api/preferenze", {
+              method: "POST", headers: {"content-type": "application/json"},
+              body: JSON.stringify({sincronizza: su})
+            }).then(function () { if (su) guarda(); }).catch(function () {});
+          }
         };
+        mie.push(voce);
+        rifai();
+        if (su) guarda();
       }).catch(function () {});
   }
 
-  /* Le quattro parole che mette questo file - il pulsante e la riga delle
-     prove - non stanno nel dizionario dell'app, che e' dentro la pagina e
+  /* ---- "e' arrivato qualcosa in cartella" ----
+     La domanda si fa qui, non dall'agente: lui guarda, al massimo manda
+     un'email, ma non mette niente in bacheca per conto suo. Scegliere
+     quali file diventano stick si fa guardando la bacheca. */
+
+  var CHIESTO = "postit-box-chiesto";
+
+  function oggi() { return new Date().toISOString().slice(0, 10); }
+
+  function guarda() {
+    try { if (localStorage.getItem(CHIESTO) === oggi()) return; } catch (e) {}
+    fetch("/api/deposito").then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d || !d.collegato) return;
+        var nuovi = (d.file || []).filter(function (f) { return !f.letto; });
+        if (!nuovi.length) return;
+        chiedi(nuovi.length);
+      }).catch(function () {});
+  }
+
+  function chiedi(quanti) {
+    var P = parole();
+    var box = document.createElement("div");
+    box.id = "sn-novita";
+    box.innerHTML = '<span class="t"></span>' +
+      '<button type="button" class="si"></button>' +
+      '<button type="button" class="no" aria-label="x">\u00d7</button>';
+    box.querySelector(".t").textContent =
+      (quanti === 1 ? P.unNuovo : P.tantiNuovi.replace("{}", quanti));
+    box.querySelector(".si").textContent = P.scegli;
+    stile();
+    document.body.appendChild(box);
+    function via() {
+      try { localStorage.setItem(CHIESTO, oggi()); } catch (e) {}
+      if (box.parentNode) box.parentNode.removeChild(box);
+    }
+    box.querySelector(".no").addEventListener("click", via);
+    box.querySelector(".si").addEventListener("click", function () {
+      via();
+      /* apre "carica e riassumi" e poi la cartella: sono i due pulsanti
+         dell'app, premuti per chi ha detto di si'. */
+      var sum = document.getElementById("sumBtn");
+      if (sum) sum.click();
+      setTimeout(function () {
+        var da = document.getElementById("sBox");
+        if (da && !da.hidden) da.click();
+      }, 400);
+    });
+  }
+
+  function stile() {
+    if (document.getElementById("sn-novita-stile")) return;
+    var st = document.createElement("style");
+    st.id = "sn-novita-stile";
+    st.textContent =
+      "#sn-novita{position:fixed;left:14px;bottom:14px;z-index:70;display:flex;" +
+      "align-items:center;gap:10px;padding:9px 10px 9px 13px;border-radius:11px;" +
+      "font:500 13px/1.3 inherit;background:var(--card,#fff);color:var(--fg,#23211C);" +
+      "box-shadow:0 3px 14px rgba(0,0,0,.18);max-width:min(92vw,420px)}" +
+      "#sn-novita .si{border:0;border-radius:8px;padding:6px 11px;cursor:pointer;" +
+      "font:inherit;font-weight:600;background:var(--fg,#23211C);color:var(--bg,#F4F2EC)}" +
+      "#sn-novita .no{border:0;background:transparent;color:inherit;cursor:pointer;" +
+      "font-size:17px;line-height:1;opacity:.6;padding:0 2px}" +
+      "#sn-novita .no:hover{opacity:1}" +
+      "@media (max-width:420px){#sn-novita{left:8px;right:8px;bottom:74px;max-width:none}}";
+    document.head.appendChild(st);
+  }
+
+  /* Le parole che mette questo file - le voci del menu, la riga delle prove,
+     la domanda sui file nuovi - non stanno nel dizionario dell'app, che e' dentro la pagina e
      noi non la tocchiamo. Quindi stanno qui, nelle stesse due lingue, e
      seguono quella che l'app ha scritto sull'<html>. */
   var DETTO = {
     it: {entra: "Entra", esci: "Esci",
+         chiudi: "Chiudi il profilo",
+         chiudiQ: "Via la bacheca e tutto quello che c'e' dentro. Non si torna indietro.",
+         sincronizza: "Sincronizza la cartella",
+         unNuovo: "Un file nuovo nella cartella", tantiNuovi: "{} file nuovi nella cartella",
+         scegli: "Scegli",
          prove: {ingest: "letture", nota: "appunti", dettatura: "dettature",
                  onboarding: "bacheche"},
          resta: "Quello che resta oggi. Si ricarica a mezzanotte.",
          finita: "Il tetto di spesa di oggi e' stato raggiunto"},
     en: {entra: "Sign in", esci: "Sign out",
+         chiudi: "Close account",
+         chiudiQ: "Your board and everything in it. This cannot be undone.",
+         sincronizza: "Sync the folder",
+         unNuovo: "One new file in the folder", tantiNuovi: "{} new files in the folder",
+         scegli: "Pick",
          prove: {ingest: "files", nota: "notes", dettatura: "dictations",
                  onboarding: "boards"},
          resta: "What is left today. It fills back up at midnight.",
@@ -263,7 +383,7 @@
       }).catch(function () {});
   }
 
-  function avvia() { accesso(); quanto(); }
+  function avvia() { voci(); quanto(); }
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", avvia);

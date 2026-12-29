@@ -103,6 +103,34 @@ def leggi(utente=None):
     return (rev if isinstance(rev, int) and rev >= 0 else 0), dentro["salvataggio"]
 
 
+def cancella_tutto(utente):
+    """Via la cartella di chi se ne va, con dentro tutto quello che c'era.
+
+    Chi chiude il profilo si aspetta che sparisca, non che resti "per
+    sicurezza" su un disco che non controlla. La cartella di casa non si
+    tocca: quella e' lo Sprite, non un profilo.
+
+    Torna quanti file ha buttato, cosi' chi chiama puo' dirlo.
+    """
+    if not utente:
+        raise ValueError("la bacheca di casa non si cancella")
+    dove = cartella_di(utente)                   # controlla gia' il nome
+    if dove == CARTELLA:
+        raise ValueError("la bacheca di casa non si cancella")
+    with _serratura:
+        if not dove.exists():
+            return 0
+        quanti = 0
+        for p in sorted(dove.rglob("*"), key=lambda x: len(str(x)), reverse=True):
+            if p.is_file():
+                p.unlink()
+                quanti += 1
+            elif p.is_dir():
+                p.rmdir()
+        dove.rmdir()
+        return quanti
+
+
 def scrivi(salvataggio, rev_attesa=None, utente=None):
     """Salva e torna la revisione nuova.
 

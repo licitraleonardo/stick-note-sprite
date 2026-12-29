@@ -24,7 +24,7 @@ from fastapi.responses import (HTMLResponse, JSONResponse,            # noqa: E4
                                RedirectResponse, Response)
 from fastapi.staticfiles import StaticFiles                          # noqa: E402
 
-from . import (agente, avvisi, bacheca, box, deepgram, detta,        # noqa: E402
+from . import (agente, avvisi, bacheca, box, conf, deepgram, detta,   # noqa: E402
                benvenuto, pinecone, promemoria, quota_disco, resend,
                ricerca, sessione, workos)
 
@@ -34,6 +34,8 @@ app = crea_app(
     trascrivi=deepgram.trascrivi if deepgram.disponibile() else None,
     # il microfono della pagina: il browser parla come sempre, dietro c'e' Deepgram
     detta_apri=detta.connetti if deepgram.disponibile() else None,
+    # i file che uno sceglie dalla cartella invece di ripescarli dal disco
+    da_deposito=box.prendi if box.GATEWAY else None,
 )
 promemoria.applica()        # anche una cosa da fare merita il suo stick
 
@@ -144,6 +146,95 @@ def esci(request: Request):
 
 
 TIPI = ("onboarding", "ingest", "nota", "dettatura")
+
+
+@app.get("/api/preferenze")
+def preferenze_leggi(request: Request):
+    """Cosa ha scelto chi guarda. Per ora una cosa sola: sincronizzare.
+
+    La cartella Box e' una e il connettore e' uno: chi la sincronizza e'
+    il padrone di casa, non ogni ospite. Quindi "puoi" e' vero solo per
+    lui, e per gli altri la voce non compare nemmeno.
+    """
+    a_casa = bacheca.token_giusto(request.cookies.get(COOKIE, ""))
+    return {"puoi": bool(a_casa and box.GATEWAY),
+            "sincronizza": conf.valore("SINCRONIZZA_BOX") == "1"}
+
+
+@app.post("/api/preferenze")
+async def preferenze_scrivi(request: Request):
+    if not bacheca.token_giusto(request.cookies.get(COOKIE, "")):
+        raise HTTPException(403, "non e' la tua cartella")
+    corpo = await request.json()
+    conf.scrivi({"SINCRONIZZA_BOX": "1" if corpo.get("sincronizza") else None})
+    return {"sincronizza": conf.valore("SINCRONIZZA_BOX") == "1"}
+
+
+@app.post("/api/sbircia")
+def sbircia(request: Request):
+    """Guarda se in cartella e' arrivato qualcosa. Non scrive niente.
+
+    Questo e' il giro automatico di adesso: una volta al giorno guarda, e
+    se trova roba nuova lo dice. Prima scriveva da solo nella bacheca, il
+    che vuol dire decidere al posto tuo cosa merita uno stick: in una
+    cartella di lavoro ci sono file che non ci vuoi, e una volta che
+    sono dentro toglierli e' lavoro tuo.
+    """
+    if conf.valore("SINCRONIZZA_BOX") != "1":
+        return {"acceso": False, "nuovi": 0}
+    if not box.GATEWAY:
+        return {"acceso": True, "nuovi": 0, "errore": "nessuna cartella"}
+    try:
+        dentro = box.da_leggere()
+    except Exception as e:
+        return {"acceso": True, "nuovi": 0, "errore": str(e)}
+    gia = agente.visti()
+    nuovi = [f for f in dentro if f["id"] not in gia]
+    avvisato = False
+    if nuovi and request.headers.get("x-sveglia") == "si":
+        # solo l'automation avvisa: una pagina aperta la domanda la fa da se'
+        avvisato = avvisi.nuovi_in_cartella([f["nome"] for f in nuovi])
+    return {"acceso": True, "nuovi": len(nuovi), "avvisato": avvisato,
+            "nomi": [f["nome"] for f in nuovi][:20]}
+
+
+@app.post("/api/cancella-profilo")
+def cancella_profilo(request: Request):
+    """Via tutto: la bacheca di chi se ne va, le immagini, la sessione.
+
+    Solo per chi e' entrato con un account: la bacheca di casa e' quella
+    dello Sprite, e non si cancella da un pulsante nel menu.
+    """
+    utente = chi_sei(request)
+    if not utente:
+        raise HTTPException(403, "questa bacheca non si cancella da qui")
+    quanto = bacheca.cancella_tutto(utente)
+    r = JSONResponse({"cancellato": True, "file": quanto})
+    r.delete_cookie(sessione.NOME, path="/")
+    return r
+
+
+@app.get("/api/deposito")
+def deposito(request: Request):
+    """Cosa c'e' nella cartella, e cosa l'agente ha gia' letto.
+
+    Serve a far scegliere: in una cartella di lavoro ci sono file che
+    vuoi in bacheca e file che non ci vuoi, e un agente che li prende
+    tutti decide al posto tuo. "letto" non nasconde niente, dice solo
+    quali hanno gia' prodotto stick, cosi' non li rifai per sbaglio.
+    """
+    if not box.GATEWAY:
+        return {"collegato": False, "cartella": "", "file": []}
+    try:
+        dentro = box.da_leggere()
+    except Exception as e:
+        return {"collegato": True, "errore": str(e), "cartella": box.CARTELLA, "file": []}
+    gia = agente.visti()
+    return {"collegato": True, "cartella": box.CARTELLA,
+            "file": [{"id": f["id"], "nome": f["nome"], "byte": f.get("byte") or 0,
+                      "letto": f["id"] in gia,
+                      "quando": (gia.get(f["id"]) or {}).get("quando", "")}
+                     for f in dentro]}
 
 
 @app.get("/api/quanto")

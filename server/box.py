@@ -157,3 +157,32 @@ def da_leggere(cartella=None, cliente=None):
     finally:
         if cliente is None:
             mio.close()
+
+
+def prendi(ids, cliente=None):
+    """I file che ha scelto chi guarda: [{nome, media, dati}].
+
+    Questo e' il "deposito" che il sottomodulo si aspetta. I byte vanno
+    dal gateway al server e da li' al modello: sul computer di chi
+    sceglie non passano, e non devono.
+
+    Un file che non si riesce a scaricare si salta invece di far fallire
+    tutto: chi ne ha scelti cinque preferisce quattro stick a un errore.
+    """
+    mio = cliente or apri()
+    try:
+        fuori = []
+        for fid in ids:
+            try:
+                d = dettagli(fid, cliente=mio)
+                dati = scarica(fid, cliente=mio)
+            except Exception:
+                continue
+            if not dati:
+                continue
+            nome = (d or {}).get("nome") or str(fid)
+            fuori.append({"nome": nome, "media": media_di(nome), "dati": dati})
+        return fuori
+    finally:
+        if cliente is None:
+            mio.close()

@@ -135,3 +135,112 @@ def test_e_la_spesa_del_giro_finisce_sul_disco(c, monkeypatch, pulito):
     _aspetta_la_fine(c)
     salvato = json.loads((pulito / "quota.json").read_text(encoding="utf-8"))
     assert salvato["spesa"] >= 0.11
+
+
+# --- scegliere i file invece di subirli tutti ---
+
+def test_senza_box_il_deposito_lo_dice(c, monkeypatch):
+    from server import box
+    monkeypatch.setattr(box, "GATEWAY", "")
+    d = c.get("/api/deposito").json()
+    assert d["collegato"] is False and d["file"] == []
+
+
+def test_il_deposito_elenca_e_segna_quelli_gia_letti(c, monkeypatch, pulito):
+    import json
+    from server import agente, box
+    monkeypatch.setattr(box, "GATEWAY", "http://finto")
+    monkeypatch.setattr(box, "da_leggere", lambda *a, **k: [
+        {"id": "1", "nome": "contratto.pdf", "media": "application/pdf", "byte": 900},
+        {"id": "2", "nome": "nota.wav", "media": "audio/wav", "byte": 1200},
+    ])
+    (pulito / "visti.json").write_text(
+        json.dumps({"1": {"nome": "contratto.pdf", "quando": "2026-12-29T09:00:00"}}),
+        encoding="utf-8")
+    d = c.get("/api/deposito").json()
+    assert d["collegato"] is True
+    per_nome = {f["nome"]: f for f in d["file"]}
+    assert per_nome["contratto.pdf"]["letto"] is True
+    assert per_nome["contratto.pdf"]["quando"].startswith("2026-12-29")
+    assert per_nome["nota.wav"]["letto"] is False, "mai letto, quindi da scegliere"
+
+
+def test_se_box_non_risponde_il_deposito_non_si_pianta(c, monkeypatch):
+    from server import box
+    monkeypatch.setattr(box, "GATEWAY", "http://finto")
+    def rotto(*a, **k):
+        raise RuntimeError("Box non risponde")
+    monkeypatch.setattr(box, "da_leggere", rotto)
+    d = c.get("/api/deposito").json()
+    assert d["file"] == [] and "Box non risponde" in d["errore"]
+
+
+# --- la sincronizzazione si sceglie, e il giro chiede invece di scrivere ---
+
+def test_la_sincronizzazione_parte_spenta_e_si_accende(c, monkeypatch, pulito):
+    from server import box
+    monkeypatch.setattr(box, "GATEWAY", "http://finto")
+    monkeypatch.delenv("SINCRONIZZA_BOX", raising=False)
+    d = c.get("/api/preferenze").json()
+    assert d["sincronizza"] is False and d["puoi"] is True
+    assert c.post("/api/preferenze", json={"sincronizza": True}).json()["sincronizza"] is True
+    assert c.get("/api/preferenze").json()["sincronizza"] is True
+    assert c.post("/api/preferenze", json={"sincronizza": False}).json()["sincronizza"] is False
+
+
+def test_senza_cartella_non_c_e_niente_da_sincronizzare(c, monkeypatch, pulito):
+    from server import box
+    monkeypatch.setattr(box, "GATEWAY", "")
+    assert c.get("/api/preferenze").json()["puoi"] is False
+
+
+def test_spenta_la_sbirciata_non_guarda_nemmeno(c, monkeypatch, pulito):
+    from server import box
+    monkeypatch.delenv("SINCRONIZZA_BOX", raising=False)
+    def mai(*a, **k):
+        raise AssertionError("ha guardato in cartella con la spunta spenta")
+    monkeypatch.setattr(box, "da_leggere", mai)
+    d = c.post("/api/sbircia").json()
+    assert d == {"acceso": False, "nuovi": 0}
+
+
+def test_la_sbirciata_conta_i_nuovi_e_non_tocca_la_bacheca(c, monkeypatch, pulito):
+    import json
+    from server import agente, bacheca, box
+    monkeypatch.setenv("SINCRONIZZA_BOX", "1")
+    monkeypatch.setattr(box, "GATEWAY", "http://finto")
+    monkeypatch.setattr(box, "da_leggere", lambda *a, **k: [
+        {"id": "1", "nome": "vecchio.md", "media": "text/markdown", "byte": 10},
+        {"id": "2", "nome": "nuovo.pdf", "media": "application/pdf", "byte": 20},
+    ])
+    (pulito / "visti.json").write_text(json.dumps({"1": {"nome": "vecchio.md"}}), encoding="utf-8")
+    bacheca.scrivi(una_bacheca())
+    rev_prima = bacheca.leggi()[0]
+    d = c.post("/api/sbircia").json()
+    assert d["acceso"] is True and d["nuovi"] == 1 and d["nomi"] == ["nuovo.pdf"]
+    assert d["avvisato"] is False, "senza l'automation non manda email"
+    assert bacheca.leggi()[0] == rev_prima, "guarda e basta: la bacheca non si muove"
+
+
+def test_solo_l_automation_manda_l_email(c, monkeypatch, pulito):
+    from server import avvisi, box
+    monkeypatch.setenv("SINCRONIZZA_BOX", "1")
+    monkeypatch.setattr(box, "GATEWAY", "http://finto")
+    monkeypatch.setattr(box, "da_leggere", lambda *a, **k: [
+        {"id": "9", "nome": "contratto.pdf", "media": "application/pdf", "byte": 20}])
+    mandate = []
+    monkeypatch.setattr(avvisi, "nuovi_in_cartella", lambda nomi: mandate.append(nomi) or True)
+    assert c.post("/api/sbircia").json()["avvisato"] is False and mandate == []
+    d = c.post("/api/sbircia", headers={"x-sveglia": "si"}).json()
+    assert d["avvisato"] is True and mandate == [["contratto.pdf"]]
+
+
+def test_se_box_tace_la_sbirciata_lo_dice_e_basta(c, monkeypatch, pulito):
+    from server import box
+    monkeypatch.setenv("SINCRONIZZA_BOX", "1")
+    monkeypatch.setattr(box, "GATEWAY", "http://finto")
+    def rotto(*a, **k):
+        raise RuntimeError("niente rete")
+    monkeypatch.setattr(box, "da_leggere", rotto)
+    d = c.post("/api/sbircia").json()
+    assert d["nuovi"] == 0 and "niente rete" in d["errore"]

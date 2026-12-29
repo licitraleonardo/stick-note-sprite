@@ -331,3 +331,52 @@ def test_il_file_di_sincronia_non_pianta_piu_un_pulsante():
     assert "sn-accesso" not in js
     assert "window.snAccesso" in js, "la voce la mette l'app, nel suo menu"
     assert '"/api/esci"' in js, "da qualche parte si deve poter uscire"
+
+
+# --- chiudere il profilo ---
+
+def una_bacheca():
+    return {**bacheca.vuota(),
+            "gruppi": [{"id": "gprova", "name": "Prova"}],
+            "miei": [{"id": "m1", "grp": "gprova", "cat": "mio", "k": "Uno", "t": "", "secs": []}],
+            "viste": [{"id": "vprova", "name": "", "sel": "gprova",
+                       "lay": {"manual": False, "order": [], "size": {}, "open": []}}]}
+
+
+def test_senza_account_il_profilo_non_si_cancella(c, pulito):
+    """La bacheca di casa e' lo Sprite: non sparisce da un pulsante nel menu."""
+    r = c.post("/api/cancella-profilo")
+    assert r.status_code == 403
+
+
+def test_cancellare_il_profilo_porta_via_tutto(c, pulito):
+    utente = "user_se_ne_va"
+    bacheca.scrivi(una_bacheca(), utente=utente)
+    sua = bacheca.cartella_di(utente)
+    (sua / "roba.bin").write_bytes(b"un'immagine")
+    assert sua.exists() and bacheca.file_bacheca(utente).exists()
+
+    c.cookies.set(sessione.NOME, sessione.fai(utente))
+    r = c.post("/api/cancella-profilo")
+    assert r.status_code == 200 and r.json()["cancellato"] is True
+    assert r.json()["file"] >= 2, "la bacheca e quello che c'era intorno"
+    assert not sua.exists(), "la cartella non resta li' vuota"
+    assert 'stick-note-chi=""' in r.headers.get("set-cookie", ""), "e la sessione si chiude"
+
+
+def test_cancellarsi_non_tocca_la_bacheca_degli_altri(c, pulito):
+    bacheca.scrivi(una_bacheca())                       # quella di casa
+    bacheca.scrivi(una_bacheca(), utente="user_resta")
+    bacheca.scrivi(una_bacheca(), utente="user_va_via")
+
+    c.cookies.set(sessione.NOME, sessione.fai("user_va_via"))
+    assert c.post("/api/cancella-profilo").status_code == 200
+    assert not bacheca.cartella_di("user_va_via").exists()
+    assert bacheca.file_bacheca("user_resta").exists(), "l'altro utente non c'entra"
+    assert bacheca.file_bacheca().exists(), "e la bacheca di casa nemmeno"
+
+
+def test_un_nome_storto_non_cancella_cartelle_a_caso(pulito):
+    for brutto in ("../..", "a/b", "", None):
+        with pytest.raises(ValueError):
+            bacheca.cancella_tutto(brutto)
