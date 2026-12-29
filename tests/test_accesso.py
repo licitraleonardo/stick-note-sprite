@@ -497,3 +497,30 @@ def test_guardare_la_bacheca_resta_libero(c, pulito, monkeypatch):
     monkeypatch.delenv("SENZA_TOKEN", raising=False)
     assert c.get("/api/bacheca").status_code == 200
     assert c.get("/api/io").status_code == 200
+
+
+def test_uscire_vuol_dire_uscire_anche_dal_token(c, monkeypatch, pulito):
+    """Via solo la sessione, il token riprendeva il sopravvento e si
+    atterrava dentro la bacheca condivisa. "Esci" deve chiudere la porta,
+    non aprirne un'altra."""
+    monkeypatch.delenv("SENZA_TOKEN", raising=False)
+    monkeypatch.setenv("TOKEN", "abc")
+    entra_come(c, monkeypatch, "user_aa")
+    c.cookies.set("stick-note-token", "abc")
+    r = c.post("/api/esci")
+    assert r.status_code == 200
+    spenti = [v for v in r.headers.get_list("set-cookie")
+              if "Max-Age=0" in v or "expires=Thu, 01 Jan 1970" in v.lower()]
+    assert len(spenti) == 2, "deve spegnere tutti e due i cookie: %s" % spenti
+    assert any("stick-note-token" in v for v in spenti), "il token resta acceso"
+
+
+def test_dopo_l_uscita_si_e_fuori_davvero(c, monkeypatch, pulito):
+    monkeypatch.delenv("SENZA_TOKEN", raising=False)
+    monkeypatch.setenv("TOKEN", "abc")
+    entra_come(c, monkeypatch, "user_aa")
+    c.cookies.set("stick-note-token", "abc")
+    c.post("/api/esci")
+    c.cookies.clear()                      # il browser obbedisce al set-cookie
+    d = c.get("/api/io").json()
+    assert not d["dentro"] and not d["casa"], d

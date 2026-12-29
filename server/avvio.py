@@ -192,8 +192,21 @@ def torna(request: Request, code: str = "", state: str = ""):
 
 @app.post("/api/esci")
 def esci(request: Request):
+    """Uscire vuol dire uscire: via la sessione e via anche il token.
+
+    Prima andava via solo la sessione, e il token restava: appena
+    l'account se ne andava, quello riprendeva il sopravvento e si
+    atterrava dentro la bacheca condivisa, piena di roba. Tecnicamente
+    corretto - sei uscito dal profilo, resta l'accesso di prima - ma
+    "esci" che ti deposita in un'altra stanza non e' quello che uno si
+    aspetta: si aspetta una porta chiusa.
+
+    Per tornare alla bacheca condivisa c'e' il link col token, che e'
+    il modo in cui ci si entra la prima volta.
+    """
     r = JSONResponse({"uscito": True})
     r.delete_cookie(sessione.NOME, path="/")
+    r.delete_cookie(COOKIE, path="/", samesite="strict", secure=_sicuro(request))
     return r
 
 
