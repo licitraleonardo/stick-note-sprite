@@ -207,7 +207,7 @@
      se le mettessimo in fila come arrivano, il menu cambierebbe ordine a
      ogni ricarica. Quindi ognuna ha il suo posto, e si mostra quello che
      c'e'. */
-  var POSTI = {accesso: 0, bacheche: 1, sincronizza: 2, chiudi: 3};
+  var POSTI = {accesso: 0, bacheche: 1, chiudi: 2};
   var mie = [];
   function metti(dove, voce) { mie[POSTI[dove]] = voce; rifai(); }
   function rifai() {
@@ -242,27 +242,6 @@
             }
           });
         }
-      }).catch(function () {});
-
-    /* La spunta della sincronizzazione: ce l'ha solo chi ha la cartella. */
-    fetch("/api/preferenze").then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (d) {
-        if (!d || !d.puoi) return;
-        var su = !!d.sincronizza;
-        var voce = {
-          voce: parole().sincronizza, ck: su,
-          fai: function () {
-            su = !su;
-            voce.ck = su;
-            rifai();
-            fetch("/api/preferenze", {
-              method: "POST", headers: {"content-type": "application/json"},
-              body: JSON.stringify({sincronizza: su})
-            }).then(function () { if (su) guarda(); }).catch(function () {});
-          }
-        };
-        metti("sincronizza", voce);
-        if (su) guarda();
       }).catch(function () {});
   }
 
@@ -381,85 +360,6 @@
     document.head.appendChild(st);
   }
 
-  /* ---- "e' arrivato qualcosa in cartella" ----
-     La domanda si fa qui, non dall'agente: lui guarda, al massimo manda
-     un'email, ma non mette niente in bacheca per conto suo. Scegliere
-     quali file diventano stick si fa guardando la bacheca. */
-
-  var CHIESTO = "postit-box-chiesto";
-
-  function oggi() { return new Date().toISOString().slice(0, 10); }
-
-  function guarda() {
-    try { if (localStorage.getItem(CHIESTO) === oggi()) return; } catch (e) {}
-    fetch("/api/deposito").then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (d) {
-        if (!d || !d.collegato) return;
-        var nuovi = (d.file || []).filter(function (f) { return !f.letto; });
-        if (!nuovi.length) return;
-        chiedi(nuovi.length);
-      }).catch(function () {});
-  }
-
-  function chiedi(quanti) {
-    var P = parole();
-    var box = document.createElement("div");
-    box.id = "sn-novita";
-    box.innerHTML = '<span class="t"></span>' +
-      '<button type="button" class="si"></button>' +
-      '<button type="button" class="no" aria-label="x">\u00d7</button>';
-    box.querySelector(".t").textContent =
-      (quanti === 1 ? P.unNuovo : P.tantiNuovi.replace("{}", quanti));
-    box.querySelector(".si").textContent = P.scegli;
-    stile();
-    document.body.appendChild(box);
-    function via() {
-      try { localStorage.setItem(CHIESTO, oggi()); } catch (e) {}
-      if (box.parentNode) box.parentNode.removeChild(box);
-    }
-    box.querySelector(".no").addEventListener("click", via);
-    box.querySelector(".si").addEventListener("click", function () {
-      via();
-      /* apre "carica e riassumi" e poi la cartella: sono i due pulsanti
-         dell'app, premuti per chi ha detto di si'. */
-      var sum = document.getElementById("sumBtn");
-      if (sum) sum.click();
-      /* il chip della cartella compare quando il server ha risposto, e
-         quanto ci mette non lo sappiamo: si aspetta che arrivi invece di
-         indovinare un numero di millisecondi. Dopo quattro secondi si
-         lascia perdere: il pannello e' aperto, il chip lo preme lui. */
-      var t = 0;
-      var occhio = setInterval(function () {
-        var da = document.getElementById("sBox");
-        if (da && !da.hidden) { clearInterval(occhio); da.click(); return; }
-        if (++t > 20) clearInterval(occhio);
-      }, 200);
-    });
-  }
-
-  function stile() {
-    if (document.getElementById("sn-novita-stile")) return;
-    var st = document.createElement("style");
-    st.id = "sn-novita-stile";
-    st.textContent =
-      /* --chip, --line, --fg e --pop-shadow sono le variabili dell'app:
-         chiamarle per nome vuol dire che il tema scuro funziona da se'.
-         Prima qui c'era --card, che non esiste: vinceva il bianco, e sul
-         tema scuro restava un riquadro bianco in mezzo alla pagina. */
-      "#sn-novita{position:fixed;left:14px;bottom:14px;z-index:70;display:flex;" +
-      "align-items:center;gap:10px;padding:9px 10px 9px 13px;border-radius:11px;" +
-      "font:500 13px/1.3 inherit;background:var(--chip,#fff);color:var(--fg,#23211C);" +
-      "border:1px solid var(--line,#DDD8CC);" +
-      "box-shadow:var(--pop-shadow,0 3px 14px rgba(0,0,0,.18));max-width:min(92vw,420px)}" +
-      "#sn-novita .si{border:0;border-radius:8px;padding:6px 11px;cursor:pointer;" +
-      "font:inherit;font-weight:600;background:var(--fg,#23211C);color:var(--bg,#F4F2EC)}" +
-      "#sn-novita .no{border:0;background:transparent;color:inherit;cursor:pointer;" +
-      "font-size:17px;line-height:1;opacity:.6;padding:0 2px}" +
-      "#sn-novita .no:hover{opacity:1}" +
-      "@media (max-width:420px){#sn-novita{left:8px;right:8px;bottom:74px;max-width:none}}";
-    document.head.appendChild(st);
-  }
-
   /* Le parole che mette questo file - le voci del menu, la riga delle prove,
      la domanda sui file nuovi - non stanno nel dizionario dell'app, che e' dentro la pagina e
      noi non la tocchiamo. Quindi stanno qui, nelle stesse due lingue, e
@@ -468,7 +368,6 @@
     it: {entra: "Entra", esci: "Esci",
          chiudi: "Chiudi il profilo",
          chiudiQ: "Via la bacheca e tutto quello che c'e' dentro. Non si torna indietro.",
-         sincronizza: "Sincronizza la cartella",
          bacheche: "Le mie bacheche", nuovaBacheca: "Bacheca nuova",
          comeSiChiama: "Come si chiama?", rinomina: "Cambia nome",
          buttaBacheca: "Butta questa bacheca",
@@ -483,7 +382,6 @@
     en: {entra: "Sign in", esci: "Sign out",
          chiudi: "Close account",
          chiudiQ: "Your board and everything in it. This cannot be undone.",
-         sincronizza: "Sync the folder",
          bacheche: "My boards", nuovaBacheca: "New board",
          comeSiChiama: "What is it called?", rinomina: "Rename",
          buttaBacheca: "Delete this board",

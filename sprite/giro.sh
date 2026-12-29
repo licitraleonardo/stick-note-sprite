@@ -1,21 +1,17 @@
 #!/bin/sh
-# Il giro dell'agente, lanciato dall'automation di Sprites anche mentre lo
+# I promemoria scaduti, lanciati dall'automation di Sprites anche mentre lo
 # Sprite dorme (fly sprites automations create ... --exec -- sh giro.sh).
 #
-# Fa due cose, e nessuna delle due scrive in bacheca:
-# 1. i promemoria scaduti, che vanno per email;
-# 2. una sbirciata in cartella: se e' arrivato qualcosa di nuovo e la
-#    sincronizzazione e' accesa, un'email al giorno lo dice.
-#
-# Prima /api/giro leggeva i file nuovi e metteva gli stick da solo. Scriveva
-# bene, ma decideva al posto di chi la bacheca ce l'ha: in una cartella di
-# lavoro ci sono file che in bacheca non ci vuoi, e una volta dentro toglierli
-# e' lavoro tuo. Adesso l'agente avvisa, e la scelta si fa da "Carica e
-# riassumi - Da Box". /api/giro c'e' ancora e scrive ancora: lo si chiama
-# apposta, non ogni quarto d'ora.
+# Non legge la cartella Box. C'e' stato un periodo in cui lo faceva: prima
+# metteva gli stick da solo, poi si limitava ad avvisare che c'era roba
+# nuova. Tutte e due le versioni funzionavano e tutte e due erano di
+# troppo, perche' i file da Box si scelgono a mano - "Carica e riassumi",
+# "Da Box" - e chi apre la bacheca la cartella la guarda da li', quando
+# gli serve. Un agente che guarda per conto suo serviva a riempire la
+# bacheca; se non la riempie piu', non serve che guardi.
 #
 # Il token sta in un file perche' l'automation non eredita l'ambiente del
-# servizio. Niente token, niente giro: sono rotte che spendono.
+# servizio. Niente token, niente avvisi: e' una rotta che spende.
 set -u
 
 A=${BACHECA:-http://127.0.0.1:8080}
@@ -29,13 +25,4 @@ while [ $i -lt 30 ]; do
   sleep 2
 done
 
-# i promemoria scaduti: non si ferma se falliscono. Un'email che non parte
-# non deve impedire il resto.
-AV=$(curl -fsS -X POST "$A/api/avvisi" -H "authorization: Bearer $T" || echo "avvisi: niente")
-echo "$AV"
-
-# "x-sveglia: si" vuol dire: sono l'automation, l'email mandala. Una pagina
-# aperta chiama la stessa rotta senza, perche' la domanda la fa da se'.
-NV=$(curl -fsS -X POST "$A/api/sbircia" \
-     -H "authorization: Bearer $T" -H "x-sveglia: si" || echo "sbirciata: niente")
-echo "$NV"
+curl -fsS -X POST "$A/api/avvisi" -H "authorization: Bearer $T" || echo "avvisi: niente"

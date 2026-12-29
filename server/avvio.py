@@ -24,7 +24,7 @@ from fastapi.responses import (HTMLResponse, JSONResponse,            # noqa: E4
                                RedirectResponse, Response)
 from fastapi.staticfiles import StaticFiles                          # noqa: E402
 
-from . import (agente, avvisi, bacheca, bacheche, box, conf, deepgram,  # noqa: E402
+from . import (agente, avvisi, bacheca, bacheche, box, deepgram,     # noqa: E402
                detta, benvenuto, pinecone, promemoria, quota_disco,
                resend, ricerca, sessione, workos)
 
@@ -163,56 +163,6 @@ def esci(request: Request):
 
 
 TIPI = ("onboarding", "ingest", "nota", "dettatura")
-
-
-@app.get("/api/preferenze")
-def preferenze_leggi(request: Request):
-    """Cosa ha scelto chi guarda. Per ora una cosa sola: sincronizzare.
-
-    La cartella Box e' una e il connettore e' uno: chi la sincronizza e'
-    il padrone di casa, non ogni ospite. Quindi "puoi" e' vero solo per
-    lui, e per gli altri la voce non compare nemmeno.
-    """
-    a_casa = bacheca.token_giusto(request.cookies.get(COOKIE, ""))
-    return {"puoi": bool(a_casa and box.GATEWAY),
-            "sincronizza": conf.valore("SINCRONIZZA_BOX") == "1"}
-
-
-@app.post("/api/preferenze")
-async def preferenze_scrivi(request: Request):
-    if not bacheca.token_giusto(request.cookies.get(COOKIE, "")):
-        raise HTTPException(403, "non e' la tua cartella")
-    corpo = await request.json()
-    conf.scrivi({"SINCRONIZZA_BOX": "1" if corpo.get("sincronizza") else None})
-    return {"sincronizza": conf.valore("SINCRONIZZA_BOX") == "1"}
-
-
-@app.post("/api/sbircia")
-def sbircia(request: Request):
-    """Guarda se in cartella e' arrivato qualcosa. Non scrive niente.
-
-    Questo e' il giro automatico di adesso: una volta al giorno guarda, e
-    se trova roba nuova lo dice. Prima scriveva da solo nella bacheca, il
-    che vuol dire decidere al posto tuo cosa merita uno stick: in una
-    cartella di lavoro ci sono file che non ci vuoi, e una volta che
-    sono dentro toglierli e' lavoro tuo.
-    """
-    if conf.valore("SINCRONIZZA_BOX") != "1":
-        return {"acceso": False, "nuovi": 0}
-    if not box.GATEWAY:
-        return {"acceso": True, "nuovi": 0, "errore": "nessuna cartella"}
-    try:
-        dentro = box.da_leggere()
-    except Exception as e:
-        return {"acceso": True, "nuovi": 0, "errore": str(e)}
-    gia = agente.visti()
-    nuovi = [f for f in dentro if f["id"] not in gia]
-    avvisato = False
-    if nuovi and request.headers.get("x-sveglia") == "si":
-        # solo l'automation avvisa: una pagina aperta la domanda la fa da se'
-        avvisato = avvisi.nuovi_in_cartella([f["nome"] for f in nuovi])
-    return {"acceso": True, "nuovi": len(nuovi), "avvisato": avvisato,
-            "nomi": [f["nome"] for f in nuovi][:20]}
 
 
 @app.post("/api/cancella-profilo")
