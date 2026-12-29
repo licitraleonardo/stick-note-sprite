@@ -143,6 +143,14 @@ def scarica(file_id, cliente=None, massimo=25 * 1024 * 1024):
             mio.close()
 
 
+# L'id della cartella, una volta trovato, resta qui. Trovarlo vuol dire
+# elencare la radice: una chiamata in piu' a ogni elenco, e chiesto troppo
+# spesso Box risponde 403 e sembra che la cartella sia sparita. La cartella
+# non cambia id mentre il servizio e' in piedi; se la rinomini si riparte col
+# riavvio, che e' un prezzo onesto per dimezzare le chiamate.
+_dove_sta = {}
+
+
 def da_leggere(cartella=None, cliente=None):
     """I file della cartella di lavoro, pronti per il grafo: [{id, nome, media, byte}].
 
@@ -152,8 +160,19 @@ def da_leggere(cartella=None, cliente=None):
     mio = cliente or apri()
     try:
         nome = cartella or CARTELLA
-        dove = cartella_per_nome(nome, cliente=mio) or RADICE
-        return elenca(dove, cliente=mio)
+        dove = _dove_sta.get(nome)
+        if not dove:
+            dove = cartella_per_nome(nome, cliente=mio) or RADICE
+            _dove_sta[nome] = dove
+        try:
+            return elenca(dove, cliente=mio)
+        except Exception:
+            # la cartella puo' essere stata spostata o buttata: si riprova a
+            # cercarla una volta, invece di restare fermi su un id morto
+            _dove_sta.pop(nome, None)
+            dove = cartella_per_nome(nome, cliente=mio) or RADICE
+            _dove_sta[nome] = dove
+            return elenca(dove, cliente=mio)
     finally:
         if cliente is None:
             mio.close()

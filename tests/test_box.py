@@ -68,6 +68,14 @@ def test_senza_la_cartella_giusta_si_guarda_la_radice():
     assert visti[-1].endswith("folders/0/items?fields=id%2Cname%2Csize%2Ctype&limit=200")
 
 
+@pytest.fixture(autouse=True)
+def senza_memoria():
+    """L'id della cartella se lo ricorda: fra un test e l'altro, no."""
+    box._dove_sta.clear()
+    yield
+    box._dove_sta.clear()
+
+
 def test_con_la_cartella_giusta_si_guarda_quella():
     visti = []
     with finto(lambda r: httpx.Response(200, json=ELENCO), visti) as c:
@@ -113,3 +121,41 @@ def test_senza_connettore_lo_dice_chiaro(monkeypatch):
     monkeypatch.setattr(box, "GATEWAY", "")
     with pytest.raises(box.NonCollegato):
         box.apri()
+
+
+def test_la_cartella_si_cerca_una_volta_sola():
+    """Trovarla vuol dire elencare la radice: chiesto a ogni giro, Box si stufa."""
+    visti = []
+    with finto(lambda r: httpx.Response(200, json=ELENCO), visti) as c:
+        box.da_leggere("Stick Note", cliente=c)
+        quante = len(visti)
+        box.da_leggere("Stick Note", cliente=c)
+        assert len(visti) == quante + 1, "la seconda volta e' una chiamata sola"
+    assert "folders/11/items" in visti[-1]
+
+
+def test_se_la_cartella_sparisce_si_cerca_di_nuovo():
+    """Un id tenuto da parte puo' morire: la cartella viene spostata o buttata.
+
+    Allora si ricerca; non trovandola si guarda la radice, che e' quello che
+    questo modulo fa da sempre quando una cartella con quel nome non c'e'.
+    """
+    visti = []
+    stato = {"sparita": False}
+    senza = {"entries": [v for v in ELENCO["entries"] if v["type"] != "folder"]}
+
+    def risposta(r):
+        u = str(r.url)
+        if stato["sparita"]:
+            if "folders/11/items" in u:
+                return httpx.Response(404, json={"message": "non c'e' piu'"})
+            if "folders/0/items" in u:
+                return httpx.Response(200, json=senza)
+        return httpx.Response(200, json=ELENCO)
+
+    with finto(risposta, visti) as c:
+        box.da_leggere("Stick Note", cliente=c)
+        stato["sparita"] = True
+        fuori = box.da_leggere("Stick Note", cliente=c)   # non deve alzare
+    assert [f["nome"] for f in fuori] == ["appunti.pdf", "lavagna.png", "nota.m4a"]
+    assert box._dove_sta.get("Stick Note") == "0", "si e' ripiegati sulla radice"
