@@ -97,7 +97,11 @@ def test_le_due_lingue_dicono_le_stesse_cose():
     import re
     blocco = re.search(r"var DETTO = \{(.*?)\n  \};", _sincronizza(), re.S).group(1)
     meta = blocco.split("en: {", 1)
-    chiavi = lambda b: set(re.findall(r"(\w+):", b))
+    # Solo le chiavi vere: quelle che aprono il blocco, o vengono dopo una
+    # virgola, o aprono una riga. Prima bastava "parola:", e una frase come
+    # "Box collegato: la tua cartella" diventava una voce che l'altra lingua
+    # non aveva - il test si lamentava di una traduzione che c'era.
+    chiavi = lambda b: set(re.findall(r"(?:^|[{,])\s*(\w+):", b, re.M))
     it, en = chiavi(meta[0].replace("it: {", "")), chiavi(meta[1])
     assert it == en, "non dicono le stesse cose: {}".format(it ^ en)
 
@@ -151,3 +155,29 @@ def test_la_trascrizione_non_segue_piu_la_lingua_del_servizio(ricarica_deepgram)
 
 def test_ma_una_lingua_si_puo_ancora_imporre(ricarica_deepgram):
     assert ricarica_deepgram(DEEPGRAM_LINGUA_FORZATA="fr").LINGUA == "fr"
+
+
+def test_una_voce_tradotta_a_meta_si_vede():
+    """Il controllo di sopra deve ancora saper fallire: se no non prova niente."""
+    import re
+    finto = """var DETTO = {
+    it: {ciao: "Ciao", soloQui: "Solo in italiano"},
+    en: {ciao: "Hi"}
+  };"""
+    blocco = re.search(r"var DETTO = \{(.*?)\n  \};", finto, re.S).group(1)
+    meta = blocco.split("en: {", 1)
+    chiavi = lambda b: set(re.findall(r"(?:^|[{,])\s*(\w+):", b, re.M))
+    assert chiavi(meta[0].replace("it: {", "")) ^ chiavi(meta[1]) == {"soloQui"}
+
+
+def test_una_frase_coi_due_punti_non_e_una_voce():
+    """Quello che ha ingannato il controllo di prima."""
+    import re
+    finto = """var DETTO = {
+    it: {boxOk: "Box collegato: la tua cartella e' pronta"},
+    en: {boxOk: "Box connected: your folder is ready"}
+  };"""
+    blocco = re.search(r"var DETTO = \{(.*?)\n  \};", finto, re.S).group(1)
+    meta = blocco.split("en: {", 1)
+    chiavi = lambda b: set(re.findall(r"(?:^|[{,])\s*(\w+):", b, re.M))
+    assert chiavi(meta[0].replace("it: {", "")) == chiavi(meta[1]) == {"boxOk"}
