@@ -33,7 +33,7 @@ from fastapi.responses import (HTMLResponse, JSONResponse,            # noqa: E4
 from fastapi.staticfiles import StaticFiles                          # noqa: E402
 
 from . import (agente, avvisi, bacheca, bacheche, box, consumi, deepgram,  # noqa: E402
-               detta, benvenuto, pinecone, promemoria,
+               detta, benvenuto, pinecone, profilo, promemoria,
                resend, ricerca, sessione, workos)
 
 # trascrivi= e' un parametro che crea_app ha sempre avuto, nato per i test:
@@ -158,6 +158,14 @@ def torna(request: Request, code: str = "", state: str = ""):
         chi = workos.chi_e(code)
     except workos.ErroreAccesso as e:
         raise HTTPException(502, "l'accesso non e' riuscito: {}".format(e))
+    # L'email serve per i promemoria: senza, gli stick con una data non
+    # avvisano nessuno. Si riscrive a ogni accesso, cosi' chi la cambia su
+    # WorkOS la cambia anche qui senza passare da noi.
+    try:
+        profilo.scrivi(chi["id"], email=chi.get("email") or "",
+                       quando=avvisi.adesso().isoformat())
+    except Exception:
+        pass                      # il profilo e' comodo, l'accesso e' necessario
     r = RedirectResponse("/", status_code=302)
     r.delete_cookie(STATO, path="/")
     r.set_cookie(sessione.NOME, sessione.fai(chi["id"]), max_age=sessione.DURATA,
@@ -360,9 +368,15 @@ def manda_avvisi():
     if not resend.disponibile():
         return {"mandati": 0, "motivo": "nessuna email collegata"}
     try:
-        return avvisi.giro()
+        esito = avvisi.giro_di_tutti()
     except resend.ErroreEmail as e:
         raise HTTPException(502, "l'email non parte: {}".format(e))
+    # Un indirizzo rifiutato non deve far fallire il giro degli altri, ma se
+    # non e' partito proprio niente e di guai ce n'e', chi chiama deve
+    # saperlo: altrimenti un Resend rotto sembra una giornata senza scadenze.
+    if esito.get("guai") and not esito.get("mandati"):
+        raise HTTPException(502, "l'email non parte: {}".format(esito["guai"][0]["perche"]))
+    return esito
 
 
 @app.get("/api/fonte/{fid}")

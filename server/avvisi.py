@@ -73,21 +73,31 @@ def occorrenza(at, ogni, ora):
     return t                                 # "ogni" che non conosciamo: una volta sola
 
 
-def avvisati():
+def _segno(utente=None, spazio=""):
+    """Dove sta scritto chi e' gia' stato avvisato, per questa bacheca.
+
+    Una bacheca, un file, accanto a lei: due bacheche della stessa persona
+    hanno stick diversi, e un file solo le farebbe avvisare a vicenda.
+    """
+    return os.path.join(str(bacheca.cartella_di(utente, spazio)), "avvisati.json")
+
+
+def avvisati(utente=None, spazio=""):
     try:
-        with open(str(bacheca.CARTELLA / "avvisati.json"), encoding="utf-8") as f:
+        with open(_segno(utente, spazio), encoding="utf-8") as f:
             d = json.load(f)
         return d if isinstance(d, dict) else {}
     except Exception:
         return {}
 
 
-def segna(d):
-    p = bacheca.CARTELLA / "avvisati.json"
-    tmp = str(p) + ".tmp"
+def segna(d, utente=None, spazio=""):
+    p = _segno(utente, spazio)
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    tmp = p + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(d, f)
-    os.replace(tmp, str(p))
+    os.replace(tmp, p)
 
 
 def da_avvisare(salvataggio, gia, ora):
@@ -128,8 +138,12 @@ def messaggio(voci, dove=""):
     return oggetto, testo
 
 
-def giro(manda=None, ora=None, dove=None):
-    """Guarda la bacheca, manda un'email se c'e' da mandarla, segna.
+def giro(manda=None, ora=None, dove=None, utente=None, spazio="", a=None):
+    """Guarda una bacheca, manda un'email se c'e' da mandarla, segna.
+
+    `utente` e `spazio` dicono quale bacheca; `a` a chi scrivere. Senza
+    utente e' la bacheca di casa e l'email va dove dicono le impostazioni,
+    che e' come questa funzione ha sempre lavorato.
 
     Torna sempre un riassunto, anche quando non fa niente: e' quello che
     l'automation si trova nei log.
@@ -137,24 +151,59 @@ def giro(manda=None, ora=None, dove=None):
     manda = manda or resend.manda
     ora = ora or adesso()
     dove = dove if dove is not None else conf.valore("BACHECA_URL")
-    _, salvataggio = bacheca.leggi()
-    gia = avvisati()
+    _, salvataggio = bacheca.leggi(utente, spazio)
+    gia = avvisati(utente, spazio)
 
     vivi = {m.get("id") for m in salvataggio.get("miei") or []}
     gia = {k: v for k, v in gia.items() if k in vivi}      # gli stick spariti escono
 
     voci = da_avvisare(salvataggio, gia, ora)
     if not voci:
-        segna(gia)
+        segna(gia, utente, spazio)
         return {"mandati": 0, "motivo": "niente da avvisare"}
 
     voci.sort(key=lambda v: v[1])
     quanti = len(voci)
     voci = voci[:QUANTI]
     oggetto, testo = messaggio(voci, dove)
-    idm = manda(oggetto, testo)
+    idm = manda(oggetto, testo, a=a) if a else manda(oggetto, testo)
     for m, segno in voci:
         gia[m["id"]] = segno
-    segna(gia)
+    segna(gia, utente, spazio)
     return {"mandati": len(voci), "in_coda": quanti - len(voci),
             "email": idm, "stick": [m.get("k") for m, _ in voci]}
+
+
+def giro_di_tutti(manda=None, ora=None, dove=None):
+    """Il giro su ogni bacheca: quella di casa, e quelle di chi si e' iscritto.
+
+    Ognuno riceve i promemoria dei propri stick al proprio indirizzo. Chi
+    non ha un'email - puo' capitare, WorkOS non la chiede sempre - viene
+    saltato: meglio nessun avviso che l'avviso di uno mandato a un altro.
+
+    Una bacheca che da' errore non ferma le altre: se Resend rifiuta un
+    indirizzo, gli altri hanno diritto al loro promemoria lo stesso.
+    """
+    from . import bacheche, profilo
+
+    fatti, saltati, guai = [], 0, []
+
+    def prova(etichetta, **come):
+        try:
+            r = giro(manda=manda, ora=ora, dove=dove, **come)
+            if r.get("mandati"):
+                fatti.append({"chi": etichetta, "mandati": r["mandati"]})
+        except Exception as e:                      # un indirizzo rifiutato, un disco pieno
+            guai.append({"chi": etichetta, "perche": str(e)[:120]})
+
+    prova("casa")                                   # l'email va dove dicono le impostazioni
+
+    for utente, email in profilo.tutti():
+        if not email:
+            saltati += 1
+            continue
+        for b in bacheche.elenco(utente):
+            prova(utente[:12], utente=utente, spazio=b.get("id") or "", a=email)
+
+    return {"mandati": sum(f["mandati"] for f in fatti), "bacheche": fatti,
+            "senza_email": saltati, "guai": guai}
