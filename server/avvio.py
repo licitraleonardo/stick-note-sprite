@@ -316,6 +316,21 @@ def box_stacca(request: Request):
     return {"staccato": box_mio.stacca(utente)}
 
 
+@app.post("/api/copia")
+def copia_per_email(request: Request):
+    """Si manda la bacheca di casa per email. La chiama l'automation.
+
+    Dietro il token: manda una email, quindi costa - poco, ma costa - e
+    soprattutto non la deve poter far partire chi passa di qua.
+    """
+    if not _ha_il_token(request):
+        raise HTTPException(401, "questa la fa solo chi ha il token")
+    try:
+        return copia.manda()
+    except resend.ErroreEmail as e:
+        raise HTTPException(502, "la copia non e' partita: {}".format(e))
+
+
 @app.get("/api/quanto")
 def quanto(request: Request):
     """Quante volte puoi ancora far lavorare l'agente, oggi.

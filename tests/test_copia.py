@@ -6,7 +6,15 @@ import json
 
 import pytest
 
+from fastapi.testclient import TestClient
+
 from server import bacheca, copia, resend
+from server.avvio import app
+
+
+@pytest.fixture
+def c():
+    return TestClient(app)
 
 
 def _bacheca(n=2):
@@ -175,3 +183,36 @@ def test_una_bacheca_coi_gruppi_ma_senza_stick_si_manda(tmp_path, monkeypatch):
     finta = FintaResend()
     monkeypatch.setattr(resend, "manda", finta)
     assert copia.manda()["stick"] == 0
+
+
+# ---- la rotta, non solo la funzione ----
+# La prima volta avevo provato solo copia.manda(): i test erano verdi e
+# la rotta non esisteva nemmeno, perche' il punto dove credevo di averla
+# messa sta nel sottomodulo. Dieci test e nessuno che bussasse alla porta.
+
+def test_la_rotta_esiste_e_vuole_il_token(c, monkeypatch):
+    monkeypatch.delenv("SENZA_TOKEN", raising=False)
+    monkeypatch.setenv("TOKEN", "abc")
+    assert c.post("/api/copia").status_code == 401
+
+
+def test_col_token_la_rotta_manda(c, monkeypatch, tmp_path):
+    monkeypatch.setattr(bacheca, "CARTELLA", tmp_path)
+    bacheca.scrivi(_bacheca(4), None, None, "")
+    monkeypatch.setenv("TOKEN", "abc")
+    finta = FintaResend()
+    monkeypatch.setattr(resend, "manda", finta)
+    r = c.post("/api/copia", headers={"authorization": "Bearer abc"})
+    assert r.status_code == 200, r.text
+    assert r.json()["stick"] == 4
+    assert finta.visto, "non ha davvero chiamato Resend"
+
+
+def test_se_la_copia_non_parte_la_rotta_lo_dice(c, monkeypatch, tmp_path):
+    monkeypatch.setattr(bacheca, "CARTELLA", tmp_path)
+    bacheca.scrivi(_bacheca(2), None, None, "")
+    monkeypatch.setenv("TOKEN", "abc")
+    monkeypatch.setattr(resend, "manda",
+                        FintaResend(rotto=resend.ErroreEmail("no", "http")))
+    r = c.post("/api/copia", headers={"authorization": "Bearer abc"})
+    assert r.status_code == 502
