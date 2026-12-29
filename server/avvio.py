@@ -178,8 +178,16 @@ def config_tetto():
 
 @app.get("/api/io")
 def io_chi_sono(request: Request):
-    """Chi sono, per l'app: serve a sapere se mostrare "Entra" o "Esci"."""
-    return {"dentro": bool(chi_sei(request)), "acceso": workos.disponibile()}
+    """Chi sono, per l'app: serve a sapere se mostrare "Entra" o "Esci".
+
+    "casa" vuol dire che stai guardando la bacheca col token di chi la
+    possiede, non con un account. A quello non si offre di entrare: e'
+    gia' dentro, piu' dentro di chiunque, e vedersi davanti un "Sign in"
+    sulla propria bacheca piena e' solo una domanda senza senso.
+    """
+    return {"dentro": bool(chi_sei(request)),
+            "casa": bacheca.token_giusto(request.cookies.get(COOKIE, "")),
+            "acceso": workos.disponibile()}
 
 
 @app.get("/api/bacheca")

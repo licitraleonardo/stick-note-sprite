@@ -177,40 +177,32 @@
      utente, e deve restare una pagina che funziona da sola aperta da un
      file. Chi non ha un accesso collegato non vede niente di tutto
      questo. */
-  function bottone() {
+  /* Entrare e uscire: una voce nel menu dell'app, non un pulsante nostro.
+
+     Prima questo file si piantava un bottone fisso nell'angolo in basso a
+     sinistra, sopra la colonna di stick. Due cose non andavano: stava
+     addosso al contenuto a schermo stretto, e a chi apre la bacheca col
+     proprio token offriva "Sign in" - a casa sua, davanti alla sua
+     bacheca piena. Adesso l'app chiede a window.snAccesso se c'e' una
+     voce da mettere nel suo menu, e noi gliela diamo solo quando ha senso.
+  */
+  function accesso() {
     fetch("/api/io").then(function (r) { return r.ok ? r.json() : null; })
       .then(function (d) {
-        if (!d || !d.acceso) return;        /* nessun accesso collegato: niente pulsante */
-        var stile = document.createElement("style");
-        stile.textContent =
-          "#sn-accesso{position:fixed;left:12px;bottom:58px;z-index:60;" +
-          "font:inherit;font-size:13px;padding:7px 13px;border-radius:999px;" +
-          "cursor:pointer;color:var(--fg,#23211C);background:var(--chip,#fff);" +
-          "border:1px solid var(--line,#ddd);box-shadow:0 1px 6px rgba(0,0,0,.14)}" +
-          "#sn-accesso:hover{filter:brightness(1.06)}" +
-          "#sn-quanto{position:fixed;left:12px;bottom:92px;z-index:60;font:inherit;" +
-          "font-size:11.5px;letter-spacing:.02em;color:var(--muted,#6B675D);" +
-          "background:var(--chip,#fff);border:1px solid var(--line,#ddd);" +
-          "padding:2px 9px;border-radius:999px;" +
-          "pointer-events:none;opacity:.95}" +
-          "#sn-quanto .finita{color:#C4452F;font-weight:600}" +
-          "@media(max-width:420px){#sn-accesso{bottom:118px}#sn-quanto{bottom:152px}}";
-        document.head.appendChild(stile);
-
-        var b = document.createElement("button");
-        b.id = "sn-accesso";
-        b.type = "button";
-        b.textContent = parole()[d.dentro ? "esci" : "entra"];
-        b.addEventListener("click", function () {
-          if (!d.dentro) { location.href = "/api/entra"; return; }
-          b.disabled = true;
-          fetch("/api/esci", {method: "POST"})
-            .then(function () { location.href = "/"; })
-            .catch(function () { b.disabled = false; });
-        });
-        document.body.appendChild(b);
+        if (!d || !d.acceso) return;           /* nessun accesso collegato */
+        if (d.casa && !d.dentro) return;       /* e' la sua bacheca: niente da chiedere */
+        window.snAccesso = {
+          voce: parole()[d.dentro ? "esci" : "entra"],
+          fai: function () {
+            if (!d.dentro) { location.href = "/api/entra"; return; }
+            fetch("/api/esci", {method: "POST"})
+              .then(function () { location.href = "/"; })
+              .catch(function () {});
+          }
+        };
       }).catch(function () {});
   }
+
   /* Le quattro parole che mette questo file - il pulsante e la riga delle
      prove - non stanno nel dizionario dell'app, che e' dentro la pagina e
      noi non la tocchiamo. Quindi stanno qui, nelle stesse due lingue, e
@@ -244,6 +236,18 @@
       .then(function (d) {
         if (!d || !d.prove) return;
         var P = parole(), NOMI = P.prove;
+        /* Il pulsante dell'accesso stava qui sotto e la riga gli faceva
+           posto. Adesso che e' finito nel menu, la riga scende e smette
+           di stare addosso alla prima colonna di stick. */
+        var stile = document.createElement("style");
+        stile.textContent =
+          "#sn-quanto{position:fixed;left:12px;bottom:14px;z-index:60;font:inherit;" +
+          "font-size:11.5px;letter-spacing:.02em;color:var(--muted,#6B675D);" +
+          "background:var(--chip,#fff);border:1px solid var(--line,#ddd);" +
+          "padding:2px 9px;border-radius:999px;pointer-events:none;opacity:.95}" +
+          "#sn-quanto .finita{color:#C4452F;font-weight:600}" +
+          "@media(max-width:420px){#sn-quanto{bottom:74px}}";
+        document.head.appendChild(stile);
         var riga = document.createElement("div");
         riga.id = "sn-quanto";
         var pezzi = [];
@@ -259,7 +263,7 @@
       }).catch(function () {});
   }
 
-  function avvia() { bottone(); quanto(); }
+  function avvia() { accesso(); quanto(); }
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", avvia);

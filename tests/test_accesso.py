@@ -301,3 +301,33 @@ def test_il_token_non_resta_nella_barra(c, monkeypatch):
     monkeypatch.setenv("TOKEN", "unsegreto")
     assert "token" not in c.get("/?token=unsegreto",
                                 follow_redirects=False).headers["location"]
+
+
+# --- a casa propria non si chiede di entrare ---
+
+def test_io_dice_quando_sei_a_casa_tua(c, monkeypatch):
+    """Col token sei il padrone: un "Sign in" davanti alla tua bacheca piena
+    e' una domanda senza senso, e la voce nel menu non deve comparire."""
+    monkeypatch.setenv("TOKEN", "segreto")
+    assert c.get("/api/io").json()["casa"] is False
+    c.cookies.set("stick-note-token", "segreto")
+    d = c.get("/api/io").json()
+    assert d["casa"] is True and d["dentro"] is False
+
+
+def test_la_pagina_di_accesso_non_spiega_la_schermata():
+    """Una porta con un pulsante solo non ha bisogno di didascalie."""
+    from server import benvenuto
+    p = benvenuto.pagina()
+    assert p.count("<a ") == 1, "un solo modo di entrare"
+    for sparito in ("Free, and your board", "Drop a file in Box", "Reminder"):
+        assert sparito not in p, sparito + " e' tornato"
+    assert "prefers-color-scheme" in p, "deve stare in chiaro e in scuro"
+
+
+def test_il_file_di_sincronia_non_pianta_piu_un_pulsante():
+    """Stava fisso nell'angolo, sopra la prima colonna di stick."""
+    js = (RADICE / "web" / "sincronizza.js").read_text(encoding="utf-8")
+    assert "sn-accesso" not in js
+    assert "window.snAccesso" in js, "la voce la mette l'app, nel suo menu"
+    assert '"/api/esci"' in js, "da qualche parte si deve poter uscire"
