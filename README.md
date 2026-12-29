@@ -89,6 +89,14 @@ gets migrated anywhere.
 You can sign out from the menu, and close the account from the same place: that
 takes everything away — boards, images, session — and says so before it does it.
 
+**Boards are per account; the Box folder is not.** The connector belongs to the
+Sprite, not to whoever signed in, so everyone who opens this deployment reads
+the *same* folder — the owner's. That is fine for a demo built on a folder of
+invented documents, and it is how you can try "From Box" without plugging in a
+Box account of your own. It is not how you would run this for real: there, each
+account would bring its own connector. Worth knowing before you drop anything
+private in that folder.
+
 ## Connectors, and one thing worth knowing
 
 Five connectors are wired: **Box** (the folder it reads), **Deepgram** (voice
