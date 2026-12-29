@@ -1,0 +1,258 @@
+# -*- coding: utf-8 -*-
+"""Il Box di chi entra: OAuth, token tenuti al chiuso, rinnovo, scollega."""
+import json
+import time
+
+import httpx
+import pytest
+
+from fastapi.testclient import TestClient
+
+from server import bacheca, box, box_mio
+from server.avvio import app
+from test_accesso import entra_come          # noqa: F401  (lo usano i test qui sotto)
+
+
+@pytest.fixture
+def c():
+    with TestClient(app) as cliente:
+        yield cliente
+
+
+@pytest.fixture(autouse=True)
+def pulito(tmp_path, monkeypatch):
+    monkeypatch.setattr(bacheca, "CARTELLA", tmp_path)
+    monkeypatch.setattr(box_mio.sessione, "_segreto", b"segreto-finto-per-i-test")
+    monkeypatch.delenv("TOKEN", raising=False)
+    return tmp_path
+
+
+@pytest.fixture
+def configurato(pulito, monkeypatch):
+    valori = {"BOX_CLIENT_ID": "id-finto", "BOX_CLIENT_SECRET": "chiave-finta",
+              "BACHECA_URL": "https://esempio.test"}
+    monkeypatch.setattr(box_mio.conf, "valore", lambda n, d="": valori.get(n, d))
+    return valori
+
+
+# ---- i token non si leggono in chiaro ----
+
+def test_quello_che_scriviamo_non_si_legge_a_occhio(pulito):
+    box_mio.scrivi("user_aa", {"access": "T0KEN-SEGRET0", "refresh": "R3FRESH", "scade": 1})
+    dentro = (pulito / "bacheche" / "user_aa" / "box.json").read_text(encoding="utf-8")
+    assert "T0KEN-SEGRET0" not in dentro and "R3FRESH" not in dentro
+    assert box_mio.leggi("user_aa")["access"] == "T0KEN-SEGRET0"
+
+
+def test_un_file_manomesso_non_si_apre(pulito):
+    box_mio.scrivi("user_aa", {"access": "T", "refresh": "R", "scade": 1})
+    f = pulito / "bacheche" / "user_aa" / "box.json"
+    d = json.loads(f.read_text(encoding="utf-8"))
+    d["chiuso"] = d["chiuso"][:-4] + "AAAA"
+    f.write_text(json.dumps(d), encoding="utf-8")
+    assert box_mio.leggi("user_aa") == {}, "firma che non torna: non ci si fida"
+
+
+def test_con_un_altro_segreto_non_si_apre(pulito, monkeypatch):
+    box_mio.scrivi("user_aa", {"access": "T", "refresh": "R", "scade": 1})
+    monkeypatch.setattr(box_mio.sessione, "_segreto", b"un-altro-segreto-diverso")
+    assert box_mio.leggi("user_aa") == {}
+
+
+def test_senza_file_non_c_e_niente(pulito):
+    assert box_mio.leggi("mai_visto") == {}
+    assert box_mio.collegato("mai_visto") is False
+
+
+# ---- il giro dell'OAuth ----
+
+def test_senza_configurazione_non_si_parte(pulito, monkeypatch):
+    monkeypatch.setattr(box_mio.conf, "valore", lambda n, d="": "")
+    assert box_mio.acceso() is False
+    with pytest.raises(box_mio.ErroreBox):
+        box_mio.dove_mandarlo("stato-x")
+
+
+def test_dove_si_manda_la_persona(configurato):
+    u = box_mio.dove_mandarlo("stato-x")
+    assert u.startswith("https://account.box.com/api/oauth2/authorize?")
+    assert "client_id=id-finto" in u and "state=stato-x" in u
+    assert "redirect_uri=https%3A%2F%2Fesempio.test%2Fapi%2Fbox%2Ftorna" in u
+    assert "chiave-finta" not in u, "il segreto non esce mai dal server"
+
+
+def _risposta(monkeypatch, roba, codice=200):
+    visti = []
+
+    def posta(url, data=None, timeout=None, **k):
+        visti.append({"url": url, "data": dict(data or {})})
+        r = httpx.Response(codice, json=roba, request=httpx.Request("POST", url))
+        return r
+
+    monkeypatch.setattr(box_mio.httpx, "post", posta)
+    return visti
+
+
+def test_il_codice_diventa_due_token(configurato, monkeypatch):
+    visti = _risposta(monkeypatch, {"access_token": "AAA", "refresh_token": "RRR",
+                                    "expires_in": 3600})
+    assert box_mio.entra_con("user_aa", "codice-123") is True
+    assert visti[0]["data"]["grant_type"] == "authorization_code"
+    assert visti[0]["data"]["code"] == "codice-123"
+    assert box_mio.collegato("user_aa") is True
+    assert box_mio.token_di("user_aa") == "AAA"
+
+
+def test_se_box_dice_di_no_si_alza(configurato, monkeypatch):
+    _risposta(monkeypatch, {"error": "invalid_grant"}, codice=400)
+    with pytest.raises(box_mio.ErroreBox):
+        box_mio.entra_con("user_aa", "codice-scaduto")
+
+
+def test_un_token_scaduto_si_rinnova(configurato, monkeypatch):
+    box_mio.scrivi("user_aa", {"access": "VECCHIO", "refresh": "RRR",
+                               "scade": int(time.time()) - 10})
+    visti = _risposta(monkeypatch, {"access_token": "NUOVO", "refresh_token": "RRR2",
+                                    "expires_in": 3600})
+    assert box_mio.token_di("user_aa") == "NUOVO"
+    assert visti[0]["data"]["grant_type"] == "refresh_token"
+    assert box_mio.leggi("user_aa")["refresh"] == "RRR2", "Box ruota il refresh: va riscritto"
+
+
+def test_un_token_buono_non_si_rinnova(configurato, monkeypatch):
+    box_mio.scrivi("user_aa", {"access": "BUONO", "refresh": "RRR",
+                               "scade": int(time.time()) + 9999})
+    visti = _risposta(monkeypatch, {"access_token": "MAI"})
+    assert box_mio.token_di("user_aa") == "BUONO"
+    assert visti == [], "nessuna chiamata inutile a Box"
+
+
+def test_se_box_non_ridà_il_refresh_si_tiene_quello_vecchio(configurato, monkeypatch):
+    box_mio.scrivi("user_aa", {"access": "V", "refresh": "RRR",
+                               "scade": int(time.time()) - 10})
+    _risposta(monkeypatch, {"access_token": "N", "expires_in": 600})
+    box_mio.token_di("user_aa")
+    assert box_mio.leggi("user_aa")["refresh"] == "RRR"
+
+
+def test_scollegare_butta_il_file(configurato, monkeypatch):
+    _risposta(monkeypatch, {})
+    box_mio.scrivi("user_aa", {"access": "A", "refresh": "R", "scade": 9999999999})
+    assert box_mio.stacca("user_aa") is True
+    assert box_mio.collegato("user_aa") is False
+
+
+def test_scollegare_chi_non_era_collegato_non_rompe(configurato, monkeypatch):
+    _risposta(monkeypatch, {})
+    assert box_mio.stacca("mai_visto") is False
+
+
+def test_se_box_non_risponde_alla_revoca_si_scollega_lo_stesso(configurato, monkeypatch):
+    def esplode(*a, **k): raise httpx.ConnectError("niente rete")
+    monkeypatch.setattr(box_mio.httpx, "post", esplode)
+    box_mio.scrivi("user_aa", {"access": "A", "refresh": "R", "scade": 9999999999})
+    assert box_mio.stacca("user_aa") is True
+    assert box_mio.collegato("user_aa") is False, "il nostro l'abbiamo buttato"
+
+
+# ---- la strada verso il suo Box ----
+
+def test_la_via_di_chi_non_ha_collegato_niente(configurato):
+    assert box_mio.via_di("user_aa") is None
+    assert box_mio.via_di("") is None
+
+
+def test_la_via_di_chi_ha_collegato(configurato):
+    box_mio.scrivi("user_aa", {"access": "AAA", "refresh": "R",
+                               "scade": int(time.time()) + 9999})
+    v = box_mio.via_di("user_aa")
+    assert v.di_una_persona is True
+    assert v.url("folders/0/items") == "https://api.box.com/2.0/folders/0/items"
+    assert v.intestazioni["Authorization"] == "Bearer AAA"
+
+
+def test_col_token_si_parla_con_box_non_col_gateway(configurato, monkeypatch):
+    """La prova che conta: la chiamata va a api.box.com con la sua chiave."""
+    andate = []
+
+    def risposta(r):
+        andate.append({"url": str(r.url), "auth": r.headers.get("authorization", "")})
+        return httpx.Response(200, json={"entries": [
+            {"type": "file", "id": "9", "name": "mio.pdf", "size": 10}]})
+
+    box_mio.scrivi("user_aa", {"access": "AAA", "refresh": "R",
+                               "scade": int(time.time()) + 9999})
+    with httpx.Client(transport=httpx.MockTransport(risposta)) as c:
+        fuori = box.elenca("7", cliente=c, via=box_mio.via_di("user_aa"))
+    assert [f["nome"] for f in fuori] == ["mio.pdf"]
+    assert andate[0]["url"].startswith("https://api.box.com/2.0/folders/7/items")
+    assert andate[0]["auth"] == "Bearer AAA"
+
+
+# ---- le rotte ----
+
+def test_chi_non_e_entrato_non_collega_niente(c):
+    assert c.get("/api/box/collega", follow_redirects=False).status_code == 401
+    assert c.post("/api/box/stacca").status_code == 401
+
+
+def test_senza_configurazione_la_rotta_lo_dice(c, monkeypatch):
+    from server import avvio
+    monkeypatch.setattr(avvio.box_mio, "acceso", lambda: False)
+    entra_come(c, monkeypatch, "user_aa")
+    assert c.get("/api/box/collega", follow_redirects=False).status_code == 503
+
+
+def test_collega_manda_a_box_e_si_ricorda_lo_stato(c, monkeypatch, pulito):
+    from server import avvio
+    monkeypatch.setattr(avvio.box_mio, "acceso", lambda: True)
+    monkeypatch.setattr(avvio.box_mio, "dove_mandarlo",
+                        lambda stato: "https://account.box.com/x?state=" + stato)
+    entra_come(c, monkeypatch, "user_aa")
+    r = c.get("/api/box/collega", follow_redirects=False)
+    assert r.status_code == 302
+    assert r.headers["location"].startswith("https://account.box.com/")
+    biscotto = r.headers.get("set-cookie", "")
+    assert avvio.STATO_BOX in biscotto and "httponly" in biscotto.lower()
+
+
+def test_il_ritorno_con_lo_stato_sbagliato_non_entra(c, monkeypatch, pulito):
+    from server import avvio
+    chiamato = []
+    monkeypatch.setattr(avvio.box_mio, "entra_con",
+                        lambda u, code: chiamato.append(code))
+    entra_come(c, monkeypatch, "user_aa")
+    c.cookies.set(avvio.STATO_BOX, "quello-giusto")
+    r = c.get("/api/box/torna?code=abc&state=quello-sbagliato", follow_redirects=False)
+    assert r.status_code == 302 and r.headers["location"] == "/?box=no"
+    assert chiamato == [], "con lo stato sbagliato non si scambia niente"
+
+
+def test_il_ritorno_buono_collega(c, monkeypatch, pulito):
+    from server import avvio
+    chiamato = []
+    monkeypatch.setattr(avvio.box_mio, "entra_con",
+                        lambda u, code: chiamato.append((u, code)))
+    entra_come(c, monkeypatch, "user_aa")
+    c.cookies.set(avvio.STATO_BOX, "stato-x")
+    r = c.get("/api/box/torna?code=abc&state=stato-x", follow_redirects=False)
+    assert r.status_code == 302 and r.headers["location"] == "/?box=si"
+    assert chiamato == [("user_aa", "abc")]
+
+
+def test_se_la_persona_dice_di_no_a_box(c, monkeypatch, pulito):
+    from server import avvio
+    entra_come(c, monkeypatch, "user_aa")
+    c.cookies.set(avvio.STATO_BOX, "stato-x")
+    r = c.get("/api/box/torna?error=access_denied&state=stato-x", follow_redirects=False)
+    assert r.headers["location"] == "/?box=no"
+
+
+def test_il_deposito_dice_se_e_il_tuo_box(c, monkeypatch, pulito):
+    from server import avvio
+    monkeypatch.setattr(avvio.box, "GATEWAY", "")
+    monkeypatch.setattr(avvio.box_mio, "acceso", lambda: True)
+    entra_come(c, monkeypatch, "user_aa")
+    d = c.get("/api/deposito").json()
+    assert d["collegato"] is False and d["mio"] is False
+    assert d["puoi_collegare"] is True, "cosi' il menu sa che puo' offrirlo"

@@ -25,25 +25,27 @@ MESI = ("gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio",
         "agosto", "settembre", "ottobre", "novembre", "dicembre")
 
 
-def file_visti():
-    return bacheca.CARTELLA / "visti.json"
+def file_visti(utente=None):
+    """Chi ha il suo Box ha i suoi file letti: la cartella e' un'altra."""
+    return bacheca.cartella_di(utente) / "visti.json"
 
 
-def visti():
+def visti(utente=None):
     try:
-        dentro = json.loads(file_visti().read_text(encoding="utf-8"))
+        dentro = json.loads(file_visti(utente).read_text(encoding="utf-8"))
         return dentro if isinstance(dentro, dict) else {}
     except (ValueError, OSError):
         return {}
 
 
-def segna(nuovi):
-    dentro = visti()
+def segna(nuovi, utente=None):
+    dentro = visti(utente)
     quando = datetime.datetime.now().isoformat(timespec="seconds")
     for f in nuovi:
         dentro[f["id"]] = {"nome": f["nome"], "quando": quando}
-    bacheca.CARTELLA.mkdir(parents=True, exist_ok=True)
-    file_visti().write_text(json.dumps(dentro, ensure_ascii=False, indent=1), encoding="utf-8")
+    f = file_visti(utente)
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(json.dumps(dentro, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
 def etichetta_di_oggi():

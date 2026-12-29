@@ -33,17 +33,25 @@ from fastapi.responses import (HTMLResponse, JSONResponse,            # noqa: E4
 from fastapi.staticfiles import StaticFiles                          # noqa: E402
 
 from . import (agente, avvisi, bacheca, bacheche, box, consumi, deepgram,  # noqa: E402
-               detta, benvenuto, pinecone, profilo, promemoria,
+               box_mio, detta, benvenuto, pinecone, profilo, promemoria,
                resend, ricerca, sessione, workos)
 
 # trascrivi= e' un parametro che crea_app ha sempre avuto, nato per i test:
 # qui ci passiamo Deepgram e il sottomodulo non se ne accorge nemmeno.
+def _dal_deposito(ids, request=None):
+    """I file scelti, dal Box di chi chiede o da quello della demo."""
+    via = _la_sua_via(chi_sei(request)) if request is not None else None
+    if via is None and not box.GATEWAY:
+        raise RuntimeError("nessun Box collegato")
+    return box.prendi(ids, via=via)
+
+
 app = crea_app(
     trascrivi=deepgram.trascrivi if deepgram.disponibile() else None,
     # il microfono della pagina: il browser parla come sempre, dietro c'e' Deepgram
     detta_apri=detta.connetti if deepgram.disponibile() else None,
     # i file che uno sceglie dalla cartella invece di ripescarli dal disco
-    da_deposito=box.prendi if box.GATEWAY else None,
+    da_deposito=_dal_deposito,
     archivio_quota=consumi.SuDisco(),
 )
 promemoria.applica()        # anche una cosa da fare merita il suo stick
@@ -125,6 +133,7 @@ def chi_sei(request):
 
 
 STATO = "stick-note-stato"
+STATO_BOX = "stick-note-box"          # lo stesso giro, ma per il consenso di Box
 
 
 def _sicuro(request):
@@ -208,18 +217,81 @@ def deposito(request: Request):
     tutti decide al posto tuo. "letto" non nasconde niente, dice solo
     quali hanno gia' prodotto stick, cosi' non li rifai per sbaglio.
     """
-    if not box.GATEWAY:
-        return {"collegato": False, "cartella": "", "file": []}
+    utente = chi_sei(request)
+    via = _la_sua_via(utente)
+    # Chi non ha collegato il suo Box vede la cartella della demo, che e'
+    # quella del connettore: fatta di documenti inventati, e scritto nel
+    # README. Chi lo collega vede la sua, e non vede piu' quella.
+    if via is None and not box.GATEWAY:
+        return {"collegato": False, "mio": False, "puoi_collegare": box_mio.acceso(),
+                "cartella": "", "file": []}
+    mio = via is not None
     try:
-        dentro = box.da_leggere()
+        dentro = box.da_leggere(via=via)
     except Exception as e:
-        return {"collegato": True, "errore": str(e), "cartella": box.CARTELLA, "file": []}
-    gia = agente.visti()
-    return {"collegato": True, "cartella": box.CARTELLA,
+        return {"collegato": True, "mio": mio, "puoi_collegare": box_mio.acceso(),
+                "errore": str(e), "cartella": box.CARTELLA, "file": []}
+    gia = agente.visti(utente if mio else None)
+    return {"collegato": True, "mio": mio, "puoi_collegare": box_mio.acceso(),
+            "cartella": box.CARTELLA,
             "file": [{"id": f["id"], "nome": f["nome"], "byte": f.get("byte") or 0,
                       "letto": f["id"] in gia,
                       "quando": (gia.get(f["id"]) or {}).get("quando", "")}
                      for f in dentro]}
+
+
+def _la_sua_via(utente):
+    """La strada per il Box di questa persona, se ne ha collegato uno."""
+    if not utente or not box_mio.acceso():
+        return None
+    try:
+        return box_mio.via_di(utente)
+    except Exception:
+        return None                 # token morto: si ricade sulla cartella della demo
+
+
+@app.get("/api/box/collega")
+def box_collega(request: Request):
+    """Manda la persona da Box a dire di si'."""
+    if not chi_sei(request):
+        raise HTTPException(401, "prima entra")
+    if not box_mio.acceso():
+        raise HTTPException(503, "questo server non sa fare l'accesso a Box")
+    stato = secrets.token_urlsafe(24)
+    r = RedirectResponse(box_mio.dove_mandarlo(stato), status_code=302)
+    r.set_cookie(STATO_BOX, stato, max_age=600, httponly=True,
+                 samesite="lax", secure=_sicuro(request), path="/")
+    return r
+
+
+@app.get("/api/box/torna")
+def box_torna(request: Request, code: str = "", state: str = "", error: str = ""):
+    """Il ritorno da Box. Lo stato dev'essere quello che avevamo mandato."""
+    utente = chi_sei(request)
+    if not utente:
+        raise HTTPException(401, "prima entra")
+    atteso = request.cookies.get(STATO_BOX, "")
+    if error or not atteso or not secrets.compare_digest(str(state or ""), atteso):
+        r = RedirectResponse("/?box=no", status_code=302)
+        r.delete_cookie(STATO_BOX, path="/")
+        return r
+    try:
+        box_mio.entra_con(utente, code)
+    except box_mio.ErroreBox:
+        r = RedirectResponse("/?box=no", status_code=302)
+        r.delete_cookie(STATO_BOX, path="/")
+        return r
+    r = RedirectResponse("/?box=si", status_code=302)
+    r.delete_cookie(STATO_BOX, path="/")
+    return r
+
+
+@app.post("/api/box/stacca")
+def box_stacca(request: Request):
+    utente = chi_sei(request)
+    if not utente:
+        raise HTTPException(401, "prima entra")
+    return {"staccato": box_mio.stacca(utente)}
 
 
 @app.get("/api/quanto")

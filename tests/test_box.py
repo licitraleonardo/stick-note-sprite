@@ -158,4 +158,4 @@ def test_se_la_cartella_sparisce_si_cerca_di_nuovo():
         stato["sparita"] = True
         fuori = box.da_leggere("Stick Note", cliente=c)   # non deve alzare
     assert [f["nome"] for f in fuori] == ["appunti.pdf", "lavagna.png", "nota.m4a"]
-    assert box._dove_sta.get("Stick Note") == "0", "si e' ripiegati sulla radice"
+    assert list(box._dove_sta.values()) == ["0"], "si e' ripiegati sulla radice"

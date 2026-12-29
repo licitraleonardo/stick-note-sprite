@@ -207,7 +207,7 @@
      se le mettessimo in fila come arrivano, il menu cambierebbe ordine a
      ogni ricarica. Quindi ognuna ha il suo posto, e si mostra quello che
      c'e'. */
-  var POSTI = {accesso: 0, bacheche: 1, chiudi: 2};
+  var POSTI = {accesso: 0, bacheche: 1, box: 2, chiudi: 3};
   var mie = [];
   function metti(dove, voce) { mie[POSTI[dove]] = voce; rifai(); }
   function rifai() {
@@ -375,6 +375,10 @@
          chiudiPannello: "Chiudi", nonRiesco: "Non ci riesco, riprova",
          unNuovo: "Un file nuovo nella cartella", tantiNuovi: "{} file nuovi nella cartella",
          scegli: "Scegli",
+         collegaBox: "Collega il tuo Box", staccaBox: "Box collegato",
+         staccaQ: "Scollego Box? La cartella resta dov'e', questa bacheca non la legge piu'.",
+         boxCollegato: "Box collegato: la tua cartella e' in «Carica e riassumi»",
+         boxNo: "Box non si e' collegato",
          nonRiesco: "Non ci riesco"},
     en: {entra: "Sign in", esci: "Sign out",
          chiudi: "Close account",
@@ -386,6 +390,10 @@
          chiudiPannello: "Close", nonRiesco: "Cannot do that, try again",
          unNuovo: "One new file in the folder", tantiNuovi: "{} new files in the folder",
          scegli: "Pick",
+         collegaBox: "Connect your Box", staccaBox: "Box connected",
+         staccaQ: "Disconnect Box? The folder stays where it is, this board stops reading it.",
+         boxCollegato: "Box connected: your folder is in \u201cUpload and summarize\u201d",
+         boxNo: "Box did not connect",
          nonRiesco: "Cannot do it"}
   };
   /* Si guarda al momento di scrivere, non adesso: questo file gira prima
@@ -399,7 +407,57 @@
      restavano oggi. Le prove non ci sono piu' - il freno e' il tetto di
      spesa - e il consumo ha il suo pannello nel menu, che dice quanto
      costa davvero invece di contare giri. */
-  function avvia() { voci(); }
+  /* ---- il proprio Box ----
+     Un connettore Sprites e' dell'organizzazione, non di chi si iscrive:
+     con quello solo, tutti leggerebbero la cartella del padrone di casa.
+     Chi vuole la sua la collega da qui, e da qui la stacca. */
+  function suoBox() {
+    fetch(con("/api/deposito")).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d || !d.puoi_collegare) return;      /* il server non sa farlo */
+        var P = parole(), mio = !!d.mio;
+        metti("box", {
+          voce: mio ? P.staccaBox : P.collegaBox,
+          ck: mio ? true : undefined,
+          fai: function () {
+            if (!mio) { location.href = "/api/box/collega"; return; }
+            if (!window.confirm(P.staccaQ)) return;
+            fetch("/api/box/stacca", {method: "POST"})
+              .then(function () { location.reload(); })
+              .catch(function () {});
+          }
+        });
+      }).catch(function () {});
+  }
+
+  /* Tornando da Box si atterra su /?box=si o /?box=no: lo si dice e si
+     pulisce l'indirizzo, che quel pezzo non serve a nessuno dopo. */
+  function dettoDiBox() {
+    var m = /[?&]box=(si|no)\b/.exec(location.search);
+    if (!m) return;
+    var P = parole();
+    try {
+      history.replaceState({}, "", location.pathname +
+        location.search.replace(/([?&])box=(si|no)&?/, "$1").replace(/[?&]$/, ""));
+    } catch (e) { /* vecchi browser: resta nell'indirizzo, pazienza */ }
+    if (m[1] === "si") avviso(P.boxCollegato); else avviso(P.boxNo);
+  }
+
+  function avviso(testo) {
+    var d = document.createElement("div");
+    d.id = "sn-detto";
+    d.textContent = testo;
+    var st = document.createElement("style");
+    st.textContent = "#sn-detto{position:fixed;left:50%;transform:translateX(-50%);" +
+      "bottom:18px;z-index:95;padding:9px 15px;border-radius:10px;font:500 13px/1.3 inherit;" +
+      "background:var(--chip,#fff);color:var(--fg,#23211C);border:1px solid var(--line,#ddd);" +
+      "box-shadow:var(--pop-shadow,0 6px 24px rgba(0,0,0,.2));max-width:min(92vw,420px)}";
+    document.head.appendChild(st);
+    document.body.appendChild(d);
+    setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 5000);
+  }
+
+  function avvia() { voci(); suoBox(); dettoDiBox(); }
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", avvia);
