@@ -61,3 +61,39 @@ def test_non_lascia_file_a_meta(pulito):
     q = Quota(archivio=consumi.SuDisco())
     q.segna_spesa(0.1, "tizio")
     assert not list(pulito.glob("*.tmp")), "il temporaneo si rinomina, non resta"
+
+
+# ---- il ponte fra il file delle impostazioni e il sottomodulo ----
+
+def test_le_impostazioni_arrivano_al_sottomodulo(tmp_path, monkeypatch):
+    """Senza questo, DAILY_BUDGET_EUR nel file non alza niente.
+
+    E' successo davvero: alzato il tetto nel file, il server continuava a
+    rispondere 10 euro, perche' app/config.py del sottomodulo guarda solo
+    os.environ.
+    """
+    from server import conf
+    monkeypatch.setattr(conf, "tutte", lambda: {"DAILY_BUDGET_EUR": "50", "FUSO": "Europe/Rome"})
+    monkeypatch.delenv("DAILY_BUDGET_EUR", raising=False)
+    messe = conf.in_ambiente()
+    import os
+    assert "DAILY_BUDGET_EUR" in messe
+    assert os.environ["DAILY_BUDGET_EUR"] == "50"
+
+
+def test_l_ambiente_vince_sul_file(monkeypatch):
+    from server import conf
+    import os
+    monkeypatch.setattr(conf, "tutte", lambda: {"DAILY_BUDGET_EUR": "50"})
+    monkeypatch.setenv("DAILY_BUDGET_EUR", "7")
+    conf.in_ambiente()
+    assert os.environ["DAILY_BUDGET_EUR"] == "7", "la macchina comanda"
+
+
+def test_le_chiavi_minuscole_restano_fuori(monkeypatch):
+    """Sono roba di questo server, non configurazione del sottomodulo."""
+    from server import conf
+    import os
+    monkeypatch.setattr(conf, "tutte", lambda: {"segreto_sessioni": "x"})
+    assert conf.in_ambiente() == []
+    assert "segreto_sessioni" not in os.environ

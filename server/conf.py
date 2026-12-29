@@ -47,3 +47,19 @@ def scrivi(nuove):
         json.dump(d, f, indent=1, ensure_ascii=False)
     os.replace(tmp, str(p))
     return d
+
+
+def in_ambiente():
+    """Mette nell'ambiente le impostazioni MAIUSCOLE che non ci sono gia'.
+
+    Serve al sottomodulo, che legge la sua configurazione da os.environ e
+    non sa che qui c'e' un file. Quello che la macchina dice gia' vince:
+    il file e' il posto dove si scrive senza ricreare il servizio, non un
+    modo per scavalcare l'ambiente. Torna le chiavi copiate.
+    """
+    messe = []
+    for chiave, valore in (tutte() or {}).items():
+        if chiave.isupper() and chiave not in os.environ and isinstance(valore, str):
+            os.environ[chiave] = valore
+            messe.append(chiave)
+    return messe

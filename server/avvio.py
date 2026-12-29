@@ -8,6 +8,7 @@ Niente di quello che c'e' in bacheca/ viene modificato: crea_app accetta da
 fuori le funzioni che parlano col mondo, e FastAPI accetta rotte aggiunte dopo.
 """
 
+import os
 import secrets
 import json
 import sys
@@ -17,6 +18,13 @@ from pathlib import Path
 
 RADICE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RADICE / "bacheca" / "server"))   # prima dell'import qui sotto
+
+from . import conf                                                   # noqa: E402
+
+# Il sottomodulo legge la sua configurazione dall'ambiente e basta: non sa
+# che qui c'e' un impostazioni.json. Glielo si passa adesso, prima che
+# app.config venga importato e congeli i suoi valori.
+conf.in_ambiente()
 
 from app.main import crea_app                                       # noqa: E402
 from fastapi import Body, Header, HTTPException, Request             # noqa: E402
