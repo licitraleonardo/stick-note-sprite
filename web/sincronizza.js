@@ -29,6 +29,20 @@
 
   var rev = 0, applicando = false, inArrivo = null, inVolo = false;
 
+  /* Quale delle sue bacheche: sta nell'indirizzo, e ci resta. Nell'indirizzo
+     e non in localStorage perche' il server deve saperlo prima di servire la
+     pagina - ci mette dentro la bacheca giusta e il data-spazio che tiene
+     separate le chiavi - e perche' cosi' due finestre possono stare aperte
+     su due bacheche diverse senza darsi fastidio. */
+  var SPAZIO = (function () {
+    var m = /[?&]b=([A-Za-z0-9_-]{1,64})(?:&|$)/.exec(location.search);
+    return m ? m[1] : "";
+  })();
+  function con(url) {
+    if (!SPAZIO) return url;
+    return url + (url.indexOf("?") < 0 ? "?" : "&") + "b=" + SPAZIO;
+  }
+
   function leggi(k) { try { return localStorage.getItem(NS + k); } catch (e) { return null; } }
   function scrivi(k, v) { try { localStorage.setItem(NS + k, v); } catch (e) {} }
 
@@ -128,7 +142,7 @@
     inArrivo = null;        /* il timer e' scattato: da qui in poi non c'e' piu' nulla in attesa */
     if (inVolo) { inArrivo = setTimeout(manda, ATTESA); return; }
     inVolo = true;
-    fetch(API + "/api/bacheca", {
+    fetch(con(API + "/api/bacheca"), {
       method: "POST", headers: intestazioni(),
       body: JSON.stringify({ rev: rev, salvataggio: salvataggio() })
     }).then(function (r) {
@@ -156,7 +170,7 @@
 
   function controlla() {
     if (document.hidden || inVolo || inArrivo) return;
-    fetch(API + "/api/bacheca", { headers: intestazioni() }).then(function (r) {
+    fetch(con(API + "/api/bacheca"), { headers: intestazioni() }).then(function (r) {
       return r.ok ? r.json() : null;
     }).then(function (d) {
       if (!d || typeof d.rev !== "number" || d.rev <= rev) return;
@@ -189,15 +203,24 @@
   /* Le voci che l'app non puo' avere da sola, perche' riguardano il server:
      entrare, uscire, sincronizzare la cartella, chiudere il profilo. L'app
      tiene window.snVoci e le disegna nel suo menu, in quest'ordine. */
-  function voci() {
-    var mie = [];
-    function rifai() { window.snVoci = mie.slice(); }
+  /* Le voci arrivano da richieste diverse, che rispondono in ordine sparso:
+     se le mettessimo in fila come arrivano, il menu cambierebbe ordine a
+     ogni ricarica. Quindi ognuna ha il suo posto, e si mostra quello che
+     c'e'. */
+  var POSTI = {accesso: 0, bacheche: 1, sincronizza: 2, chiudi: 3};
+  var mie = [];
+  function metti(dove, voce) { mie[POSTI[dove]] = voce; rifai(); }
+  function rifai() {
+    window.snVoci = mie.filter(function (v) { return !!v; });
+  }
 
+  function voci() {
+    elenco();
     fetch("/api/io").then(function (r) { return r.ok ? r.json() : null; })
       .then(function (d) {
         if (!d || !d.acceso) return;           /* nessun accesso collegato */
         if (d.casa && !d.dentro) return;       /* e' la sua bacheca: niente da chiedere */
-        mie.push({
+        metti("accesso", {
           voce: parole()[d.dentro ? "esci" : "entra"],
           fai: function () {
             if (!d.dentro) { location.href = "/api/entra"; return; }
@@ -209,7 +232,7 @@
         /* Chiudere il profilo ha senso solo per chi ne ha uno: la bacheca
            di casa e' lo Sprite, e quella non si cancella da un menu. */
         if (d.dentro) {
-          mie.push({
+          metti("chiudi", {
             voce: parole().chiudi,
             fai: function () {
               if (!window.confirm(parole().chiudiQ)) return;
@@ -219,7 +242,6 @@
             }
           });
         }
-        rifai();
       }).catch(function () {});
 
     /* La spunta della sincronizzazione: ce l'ha solo chi ha la cartella. */
@@ -239,10 +261,123 @@
             }).then(function () { if (su) guarda(); }).catch(function () {});
           }
         };
-        mie.push(voce);
-        rifai();
+        metti("sincronizza", voce);
         if (su) guarda();
       }).catch(function () {});
+  }
+
+  /* ---- le sue bacheche ----
+     Un account, piu' bacheche: lavoro e casa, due clienti, un corso. Sono
+     separate per davvero - file diversi sul server, chiavi diverse nel
+     browser - e si cambia ricaricando, che e' l'unico modo onesto: l'app
+     legge tutto all'avvio, e fingere di cambiarle sotto vorrebbe dire
+     lasciarle mescolate. */
+
+  function elenco() {
+    fetch("/api/bacheche").then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d || !d.piu_di_una) return;
+        metti("bacheche", {voce: parole().bacheche,
+                           fai: function () { pannello(d.bacheche); }});
+      }).catch(function () {});
+  }
+
+  function vai(id) {
+    location.href = id ? (location.pathname + "?b=" + encodeURIComponent(id))
+                       : location.pathname;
+  }
+
+  function pannello(lista) {
+    var P = parole();
+    var fondo = document.createElement("div");
+    fondo.id = "sn-bacheche";
+    fondo.innerHTML = '<div class="box"><p class="t"></p><div class="lista"></div>' +
+      '<div class="giu"><button type="button" class="nuova"></button>' +
+      '<button type="button" class="via"></button></div></div>';
+    fondo.querySelector(".t").textContent = P.bacheche;
+    fondo.querySelector(".nuova").textContent = P.nuovaBacheca;
+    fondo.querySelector(".via").textContent = P.chiudiPannello;
+    var dentro = fondo.querySelector(".lista");
+
+    lista.forEach(function (b) {
+      var riga = document.createElement("div");
+      riga.className = "r" + (b.id === SPAZIO ? " qui" : "");
+      var apri = document.createElement("button");
+      apri.type = "button"; apri.className = "nm"; apri.textContent = b.nome;
+      apri.addEventListener("click", function () { if (b.id !== SPAZIO) vai(b.id); });
+      riga.appendChild(apri);
+      if (!b.prima) {
+        var rin = document.createElement("button");
+        rin.type = "button"; rin.className = "x"; rin.textContent = "\u270E";
+        rin.title = P.rinomina;
+        rin.addEventListener("click", function () {
+          var n = window.prompt(P.rinomina, b.nome);
+          if (n === null) return;
+          cambia({fai: "rinomina", id: b.id, nome: n});
+        });
+        var but = document.createElement("button");
+        but.type = "button"; but.className = "x"; but.textContent = "\u00d7";
+        but.title = P.buttaBacheca;
+        but.addEventListener("click", function () {
+          if (!window.confirm(P.buttaQ.replace("{}", b.nome))) return;
+          cambia({fai: "butta", id: b.id}, b.id === SPAZIO);
+        });
+        riga.appendChild(rin); riga.appendChild(but);
+      }
+      dentro.appendChild(riga);
+    });
+
+    function cambia(corpo, tornaACasa) {
+      fetch("/api/bacheche", {
+        method: "POST", headers: {"content-type": "application/json"},
+        body: JSON.stringify(corpo)
+      }).then(function (r) { return r.json().then(function (d) { return {r: r, d: d}; }); })
+        .then(function (x) {
+          if (!x.r.ok) { window.alert(x.d && x.d.detail || P.nonRiesco); return; }
+          if (corpo.fai === "nuova" && x.d.fatto) { vai(x.d.fatto.id); return; }
+          if (tornaACasa) { vai(""); return; }
+          location.reload();
+        }).catch(function () { window.alert(P.nonRiesco); });
+    }
+
+    fondo.querySelector(".nuova").addEventListener("click", function () {
+      var n = window.prompt(P.comeSiChiama, "");
+      if (n === null) return;
+      cambia({fai: "nuova", nome: n});
+    });
+    function chiudi() { if (fondo.parentNode) fondo.parentNode.removeChild(fondo); }
+    fondo.querySelector(".via").addEventListener("click", chiudi);
+    fondo.addEventListener("click", function (e) { if (e.target === fondo) chiudi(); });
+    stileBacheche();
+    document.body.appendChild(fondo);
+  }
+
+  function stileBacheche() {
+    if (document.getElementById("sn-bacheche-stile")) return;
+    var st = document.createElement("style");
+    st.id = "sn-bacheche-stile";
+    st.textContent =
+      "#sn-bacheche{position:fixed;inset:0;z-index:95;display:grid;place-items:center;" +
+      "padding:20px;background:rgba(0,0,0,.4)}" +
+      "#sn-bacheche .box{background:var(--card,#fff);color:var(--fg,#23211C);border-radius:14px;" +
+      "padding:16px;width:min(92vw,380px);box-shadow:0 10px 40px rgba(0,0,0,.3);font:14px/1.4 inherit}" +
+      "#sn-bacheche .t{margin:0 0 10px;font-weight:600}" +
+      "#sn-bacheche .lista{display:flex;flex-direction:column;gap:2px;max-height:50vh;overflow:auto}" +
+      "#sn-bacheche .r{display:flex;align-items:center;gap:4px;border-radius:8px}" +
+      "#sn-bacheche .r:hover{background:var(--chip,rgba(128,128,128,.12))}" +
+      "#sn-bacheche .r.qui .nm{font-weight:650}" +
+      "#sn-bacheche .nm{flex:1;min-width:0;text-align:left;border:0;background:transparent;" +
+      "color:inherit;font:inherit;padding:8px 9px;cursor:pointer;overflow:hidden;" +
+      "text-overflow:ellipsis;white-space:nowrap}" +
+      "#sn-bacheche .x{border:0;background:transparent;color:inherit;cursor:pointer;" +
+      "opacity:.55;padding:6px 7px;font-size:14px;line-height:1}" +
+      "#sn-bacheche .x:hover{opacity:1}" +
+      "#sn-bacheche .giu{display:flex;justify-content:space-between;gap:8px;margin-top:12px}" +
+      "#sn-bacheche .nuova{border:0;border-radius:9px;padding:8px 13px;cursor:pointer;font:inherit;" +
+      "font-weight:600;background:var(--fg,#23211C);color:var(--bg,#F4F2EC)}" +
+      "#sn-bacheche .via{border:0;background:transparent;color:inherit;cursor:pointer;font:inherit;" +
+      "padding:8px 10px;opacity:.8}";
+    document.head.appendChild(st);
   }
 
   /* ---- "e' arrivato qualcosa in cartella" ----
@@ -328,6 +463,11 @@
          chiudi: "Chiudi il profilo",
          chiudiQ: "Via la bacheca e tutto quello che c'e' dentro. Non si torna indietro.",
          sincronizza: "Sincronizza la cartella",
+         bacheche: "Le mie bacheche", nuovaBacheca: "Bacheca nuova",
+         comeSiChiama: "Come si chiama?", rinomina: "Cambia nome",
+         buttaBacheca: "Butta questa bacheca",
+         buttaQ: "Via «{}» e tutto quello che c'e' dentro. Non si torna indietro.",
+         chiudiPannello: "Chiudi", nonRiesco: "Non ci riesco, riprova",
          unNuovo: "Un file nuovo nella cartella", tantiNuovi: "{} file nuovi nella cartella",
          scegli: "Scegli",
          prove: {ingest: "letture", nota: "appunti", dettatura: "dettature",
@@ -338,6 +478,11 @@
          chiudi: "Close account",
          chiudiQ: "Your board and everything in it. This cannot be undone.",
          sincronizza: "Sync the folder",
+         bacheche: "My boards", nuovaBacheca: "New board",
+         comeSiChiama: "What is it called?", rinomina: "Rename",
+         buttaBacheca: "Delete this board",
+         buttaQ: "\u00ab{}\u00bb and everything in it. This cannot be undone.",
+         chiudiPannello: "Close", nonRiesco: "Cannot do that, try again",
          unNuovo: "One new file in the folder", tantiNuovi: "{} new files in the folder",
          scegli: "Pick",
          prove: {ingest: "files", nota: "notes", dettatura: "dictations",

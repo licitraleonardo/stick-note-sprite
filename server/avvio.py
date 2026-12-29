@@ -24,9 +24,9 @@ from fastapi.responses import (HTMLResponse, JSONResponse,            # noqa: E4
                                RedirectResponse, Response)
 from fastapi.staticfiles import StaticFiles                          # noqa: E402
 
-from . import (agente, avvisi, bacheca, box, conf, deepgram, detta,   # noqa: E402
-               benvenuto, pinecone, promemoria, quota_disco, resend,
-               ricerca, sessione, workos)
+from . import (agente, avvisi, bacheca, bacheche, box, conf, deepgram,  # noqa: E402
+               detta, benvenuto, pinecone, promemoria, quota_disco,
+               resend, ricerca, sessione, workos)
 
 # trascrivi= e' un parametro che crea_app ha sempre avuto, nato per i test:
 # qui ci passiamo Deepgram e il sottomodulo non se ne accorge nemmeno.
@@ -298,6 +298,49 @@ def io_chi_sono(request: Request):
             "acceso": workos.disponibile()}
 
 
+def _quale(request, utente):
+    """Quale delle sue bacheche. Vuoto = la prima, che c'e' sempre.
+
+    Una che non e' sua, o che non esiste, non diventa un errore: si
+    torna alla prima. Un identificativo si perde cambiando dispositivo,
+    e trovarsi davanti a un errore invece che alla propria bacheca
+    sarebbe la cosa peggiore che possa fare questa riga.
+    """
+    sp = (request.query_params.get("b") or "").strip()
+    if not sp or not utente:
+        return ""
+    return sp if bacheche.esiste(utente, sp) else ""
+
+
+@app.get("/api/bacheche")
+def le_bacheche(request: Request):
+    """Le bacheche di chi e' entrato. Senza account, una sola e basta."""
+    utente = chi_sei(request)
+    if not utente:
+        return {"piu_di_una": False, "bacheche": []}
+    return {"piu_di_una": True, "bacheche": bacheche.elenco(utente)}
+
+
+@app.post("/api/bacheche")
+async def bacheche_cambia(request: Request):
+    """Aprirne una nuova, rinominarla, buttarla. Solo le proprie."""
+    utente = chi_sei(request)
+    if not utente:
+        raise HTTPException(403, "serve un account per avere piu' bacheche")
+    corpo = await request.json()
+    fai, spazio = corpo.get("fai"), (corpo.get("id") or "").strip()
+    try:
+        if fai == "nuova":
+            return {"fatto": bacheche.aggiungi(utente, corpo.get("nome"))}
+        if fai == "rinomina":
+            return {"fatto": bacheche.rinomina(utente, spazio, corpo.get("nome"))}
+        if fai == "butta":
+            return {"restano": bacheche.togli(utente, spazio)}
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    raise HTTPException(400, "non so cosa vuoi che faccia")
+
+
 @app.get("/api/bacheca")
 def leggi_bacheca(request: Request):
     """La bacheca com'e' adesso, con la sua revisione.
@@ -311,7 +354,7 @@ def leggi_bacheca(request: Request):
     if not utente and not bacheca.token_giusto(request.cookies.get(COOKIE, "")) \
             and not bacheca.token_giusto(request.headers.get("authorization", "")):
         return {"rev": 0, "salvataggio": bacheca.vuota()}
-    rev, salvataggio = bacheca.leggi(utente)
+    rev, salvataggio = bacheca.leggi(utente, _quale(request, utente))
     return {"rev": rev, "salvataggio": salvataggio}
 
 
@@ -410,7 +453,8 @@ def scrivi_bacheca(request: Request, corpo: dict = Body(...),
     if not isinstance(rev, int) or rev < 0:
         raise HTTPException(400, "manca la revisione")
     try:
-        nuova = bacheca.scrivi(salvataggio, rev_attesa=rev, utente=utente)
+        nuova = bacheca.scrivi(salvataggio, rev_attesa=rev, utente=utente,
+                               spazio=_quale(request, utente))
     except bacheca.Conflitto as e:
         raise HTTPException(409, detail={"rev": e.rev, "motivo": "revisione vecchia"})
     except bacheca.NonValido as e:
@@ -500,13 +544,20 @@ def pagina(request: Request, token: str = ""):
     if not PAGINA.exists():
         raise HTTPException(503, "la pagina non e' stata costruita: python costruisci.py")
     testo = PAGINA.read_text(encoding="utf-8")
-    rev, salvataggio = bacheca.leggi(utente)
+    spazio = _quale(request, utente)
+    rev, salvataggio = bacheca.leggi(utente, spazio)
     dentro = json.dumps({"rev": rev, "salvataggio": salvataggio},
                         ensure_ascii=False, separators=(",", ":"))
     dentro = dentro.replace("</", "<\\/")          # niente </script> dentro lo script
     testo = testo.replace(
         SEGNAPOSTO,
         '<script type="application/json" id="bacheca-server">' + dentro + "</script>", 1)
+    if spazio:
+        # data-spazio l'app ce l'ha da sempre: prefissa le chiavi in
+        # localStorage e cambia database per le immagini. Serviva a tenere
+        # separata la bacheca di giurisprudenza; qui tiene separate due
+        # bacheche della stessa persona, senza toccare una riga dell'app.
+        testo = testo.replace("<html ", '<html data-spazio="%s" ' % spazio, 1)
     return HTMLResponse(testo, headers={"cache-control": "no-store"})
 
 

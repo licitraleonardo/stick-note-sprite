@@ -43,7 +43,7 @@ class NonValido(Exception):
 NOME_OK = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
 
-def cartella_di(utente=None):
+def cartella_di(utente=None, spazio=""):
     """Dove stanno le cose di uno.
 
     Senza utente e' la cartella di sempre: la bacheca del padrone di casa,
@@ -53,17 +53,29 @@ def cartella_di(utente=None):
     Con un utente e' una cartella sua, dentro bacheche/. Il nome arriva da
     fuori (lo da' WorkOS), quindi si controlla: un "../.." qui dentro
     vorrebbe dire leggere la bacheca di un altro.
+
+    Uno puo' avere piu' bacheche - lavoro, casa, un corso - e quelle in
+    piu' stanno in s/<spazio>. Senza spazio si resta dove si e' sempre
+    stati: chi ha gia' una bacheca non se la vede spostare, e non serve
+    nessuna migrazione.
     """
     if not utente:
-        return CARTELLA
-    u = str(utente)
-    if not NOME_OK.match(u):
-        raise ValueError("nome utente che non mi piace")
-    return CARTELLA / "bacheche" / u
+        base = CARTELLA
+    else:
+        u = str(utente)
+        if not NOME_OK.match(u):
+            raise ValueError("nome utente che non mi piace")
+        base = CARTELLA / "bacheche" / u
+    if not spazio:
+        return base
+    sp = str(spazio)
+    if not NOME_OK.match(sp):
+        raise ValueError("nome bacheca che non mi piace")
+    return base / "s" / sp
 
 
-def file_bacheca(utente=None):
-    return cartella_di(utente) / "bacheca.json"
+def file_bacheca(utente=None, spazio=""):
+    return cartella_di(utente, spazio) / "bacheca.json"
 
 
 def vuota():
@@ -88,9 +100,9 @@ def valida(salvataggio):
         raise NonValido("{}: {}".format(posto, e.message))
 
 
-def leggi(utente=None):
+def leggi(utente=None, spazio=""):
     """Torna (rev, salvataggio). Senza file: (0, bacheca vuota)."""
-    percorso = file_bacheca(utente)
+    percorso = file_bacheca(utente, spazio)
     if not percorso.exists():
         return 0, vuota()
     try:
@@ -131,7 +143,7 @@ def cancella_tutto(utente):
         return quanti
 
 
-def scrivi(salvataggio, rev_attesa=None, utente=None):
+def scrivi(salvataggio, rev_attesa=None, utente=None, spazio=""):
     """Salva e torna la revisione nuova.
 
     rev_attesa=None scrive e basta (e' l'agente, che e' l'unico a scrivere in
@@ -140,17 +152,17 @@ def scrivi(salvataggio, rev_attesa=None, utente=None):
     """
     valida(salvataggio)
     with _serratura:
-        rev, _ = leggi(utente)
+        rev, _ = leggi(utente, spazio)
         if rev_attesa is not None and int(rev_attesa) != rev:
             raise Conflitto(rev)
         nuova = rev + 1
-        cartella_di(utente).mkdir(parents=True, exist_ok=True)
-        temporaneo = file_bacheca(utente).with_suffix(".json.tmp")
+        cartella_di(utente, spazio).mkdir(parents=True, exist_ok=True)
+        temporaneo = file_bacheca(utente, spazio).with_suffix(".json.tmp")
         temporaneo.write_text(
             json.dumps({"rev": nuova, "salvataggio": salvataggio},
                        ensure_ascii=False, separators=(",", ":")),
             encoding="utf-8")
-        os.replace(temporaneo, file_bacheca(utente))  # o il vecchio o il nuovo, mai mezzo
+        os.replace(temporaneo, file_bacheca(utente, spazio))  # o il vecchio o il nuovo, mai mezzo
         return nuova
 
 
