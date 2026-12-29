@@ -359,12 +359,13 @@
     st.textContent =
       "#sn-bacheche{position:fixed;inset:0;z-index:95;display:grid;place-items:center;" +
       "padding:20px;background:rgba(0,0,0,.4)}" +
-      "#sn-bacheche .box{background:var(--card,#fff);color:var(--fg,#23211C);border-radius:14px;" +
-      "padding:16px;width:min(92vw,380px);box-shadow:0 10px 40px rgba(0,0,0,.3);font:14px/1.4 inherit}" +
+      "#sn-bacheche .box{background:var(--chip,#fff);color:var(--fg,#23211C);border-radius:14px;" +
+      "border:1px solid var(--line,#DDD8CC);padding:16px;width:min(92vw,380px);" +
+      "box-shadow:var(--pop-shadow,0 10px 40px rgba(0,0,0,.3));font:14px/1.4 inherit}" +
       "#sn-bacheche .t{margin:0 0 10px;font-weight:600}" +
       "#sn-bacheche .lista{display:flex;flex-direction:column;gap:2px;max-height:50vh;overflow:auto}" +
       "#sn-bacheche .r{display:flex;align-items:center;gap:4px;border-radius:8px}" +
-      "#sn-bacheche .r:hover{background:var(--chip,rgba(128,128,128,.12))}" +
+      "#sn-bacheche .r:hover{background:var(--hover,rgba(128,128,128,.12))}" +
       "#sn-bacheche .r.qui .nm{font-weight:650}" +
       "#sn-bacheche .nm{flex:1;min-width:0;text-align:left;border:0;background:transparent;" +
       "color:inherit;font:inherit;padding:8px 9px;cursor:pointer;overflow:hidden;" +
@@ -441,10 +442,15 @@
     var st = document.createElement("style");
     st.id = "sn-novita-stile";
     st.textContent =
+      /* --chip, --line, --fg e --pop-shadow sono le variabili dell'app:
+         chiamarle per nome vuol dire che il tema scuro funziona da se'.
+         Prima qui c'era --card, che non esiste: vinceva il bianco, e sul
+         tema scuro restava un riquadro bianco in mezzo alla pagina. */
       "#sn-novita{position:fixed;left:14px;bottom:14px;z-index:70;display:flex;" +
       "align-items:center;gap:10px;padding:9px 10px 9px 13px;border-radius:11px;" +
-      "font:500 13px/1.3 inherit;background:var(--card,#fff);color:var(--fg,#23211C);" +
-      "box-shadow:0 3px 14px rgba(0,0,0,.18);max-width:min(92vw,420px)}" +
+      "font:500 13px/1.3 inherit;background:var(--chip,#fff);color:var(--fg,#23211C);" +
+      "border:1px solid var(--line,#DDD8CC);" +
+      "box-shadow:var(--pop-shadow,0 3px 14px rgba(0,0,0,.18));max-width:min(92vw,420px)}" +
       "#sn-novita .si{border:0;border-radius:8px;padding:6px 11px;cursor:pointer;" +
       "font:inherit;font-weight:600;background:var(--fg,#23211C);color:var(--bg,#F4F2EC)}" +
       "#sn-novita .no{border:0;background:transparent;color:inherit;cursor:pointer;" +
