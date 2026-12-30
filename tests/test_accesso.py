@@ -333,21 +333,42 @@ def test_io_dice_quando_sei_a_casa_tua(c, monkeypatch):
 
 
 def test_la_pagina_di_accesso_non_spiega_la_schermata():
-    """Una porta non ha bisogno di didascalie.
+    """Una porta non ha bisogno di didascalie. Di un cartello si'.
 
-    Chiedeva anche un link solo. Il secondo pero' non e' una didascalia:
-    e' l'altra cosa che si puo' fare, farsi un account, e senza quella
-    la porta diceva "entra" a chi non ha la chiave. Quello che il test
-    deve tenere fuori sono le righe che raccontano l'app.
+    Questo test prima vietava per nome la riga che dice cosa fa l'app:
+    "chi arriva qui vuole entrare, non leggere". Vale per chi un account
+    ce l'ha. Non vale per chi arriva dal link in fondo a un post o da una
+    pagina di gara, che davanti a un "Sign in" e basta se ne va - e in
+    questa settimana sono quasi tutti cosi'.
+
+    Quindi una riga sul prodotto ci sta. Quello che resta fuori sono le
+    didascalie sulla schermata: le istruzioni su cosa premere e dove
+    scrivere, che e' la roba che la regola voleva via. E la porta resta
+    una porta: se un giorno diventa una pagina di marketing lunga il
+    doppio, questo test lo dice.
     """
     from server import benvenuto
     p = benvenuto.pagina()
-    assert p.count("<a ") == 2, "entrare, e farsi un account"
-    for sparito in ("Free, and your board", "Drop a file in Box", "Reminder"):
-        assert sparito not in p, sparito + " e' tornato"
+    assert p.count('href="/api/entra') == 2, "entrare, e farsi un account"
+    for didascalia in ("Click ", "below", "Enter your", "Use the button"):
+        assert didascalia not in p, "didascalia sulla schermata: " + didascalia
     assert "prefers-color-scheme" in p, "deve stare in chiaro e in scuro"
-    # niente paragrafi oltre alla riga che dice cos'e'
-    assert p.count("<p>") == 1, "la porta non si mette a spiegare"
+    # il claim e una riga su cosa succede. Non tre. (<p> veri: nell'SVG
+    # ci sono dei <path> e contarli come paragrafi non vuol dire niente)
+    import re as _re
+    assert len(_re.findall(r"<p[ >]", p)) == 2, "la porta non si mette a raccontare"
+    assert len(p) < 4200, "sta diventando una pagina di marketing"
+
+
+def test_la_porta_fa_vedere_una_bacheca_senza_iscriversi():
+    """Chi si iscrive trova una bacheca vuota - giusta, ma che non mostra
+    niente. Chi passa di qui e non entrera' mai deve poter guardare lo
+    stesso: la demo pubblica e' la stessa app con un esempio dentro."""
+    from server import benvenuto
+    p = benvenuto.pagina()
+    assert benvenuto.GUARDA in p, "manca la via per guardare senza account"
+    assert benvenuto.CODICE in p, "manca il codice"
+    assert "Hack-mas" in p, "la gara va dichiarata dove la gente arriva"
 
 
 def test_il_file_di_sincronia_non_pianta_piu_un_pulsante():
