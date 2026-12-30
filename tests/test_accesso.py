@@ -21,10 +21,12 @@ def e_la_porta(testo):
     le lingue - quella stringa c'e' sempre. Per un po' il test e'
     passato lo stesso, perche' sito/index.html in locale era una
     build vecchia, fatta prima che quelle voci esistessero: verde
-    senza controllare niente. La riga della porta, invece, sta solo
-    nella porta.
+    senza controllare niente. Il cartello di WorkOS, invece, sta solo
+    nella porta: la riga che ci stava prima ("Your board, managed by
+    your agent.") l'abbiamo tolta, perche' una porta con il nome, il
+    segno e due pulsanti si legge senza leggere.
     """
-    return benvenuto.RIGA in testo
+    return "Sign-in handled by" in testo
 from server.avvio import app                                     # noqa: E402
 
 
@@ -370,7 +372,7 @@ def test_la_pagina_di_accesso_non_spiega_la_schermata():
     # una riga sola, quella che dice cos'e'. (<p> veri: nell'SVG ci sono
     # dei <path> e contarli come paragrafi non vuol dire niente)
     import re as _re
-    assert len(_re.findall(r"<p[ >]", p)) == 1, "la porta non si mette a raccontare"
+    assert len(_re.findall(r"<p[ >]", p)) == 0, "la porta non si mette a raccontare"
     assert len(p) < 4200, "sta diventando una pagina di marketing"
 
 
