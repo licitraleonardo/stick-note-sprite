@@ -268,17 +268,35 @@ TIPI = ("onboarding", "ingest", "nota", "dettatura")
 
 @app.post("/api/cancella-profilo")
 def cancella_profilo(request: Request):
-    """Via tutto: la bacheca di chi se ne va, le immagini, la sessione.
+    """Via tutto: le bacheche di chi se ne va, le immagini, l'account.
 
     Solo per chi e' entrato con un account: la bacheca di casa e' quella
     dello Sprite, e non si cancella da un pulsante nel menu.
+
+    Prima qui finiva con le bacheche. Da noi non restava niente, ma da
+    WorkOS la persona restava registrata: stessa email, stesso id, e al
+    prossimo accesso si ritrovava dentro come se non avesse premuto
+    niente. Chi preme "elimina l'account" vuole sparire, e la sua
+    identita' la tengono loro, non noi.
+
+    L'ordine conta. Prima i dati, poi l'account: se WorkOS non risponde
+    restano un'identita' senza bacheche - che si cancella a mano - e non
+    delle bacheche di cui nessuno e' piu' padrone.
     """
     utente = chi_sei(request)
     if not utente:
         raise HTTPException(403, "questa bacheca non si cancella da qui")
     quanto = bacheca.cancella_tutto(utente)
-    r = JSONResponse({"cancellato": True, "file": quanto})
+    via = False
+    if workos.disponibile():
+        try:
+            workos.cancella_utente(utente)
+            via = True
+        except workos.ErroreAccesso:
+            via = False        # i dati sono gia' andati: non si torna indietro
+    r = JSONResponse({"cancellato": True, "file": quanto, "accesso": via})
     r.delete_cookie(sessione.NOME, path="/")
+    r.delete_cookie(SESSIONE_WS, path="/")
     return r
 
 

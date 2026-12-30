@@ -207,7 +207,11 @@
      se le mettessimo in fila come arrivano, il menu cambierebbe ordine a
      ogni ricarica. Quindi ognuna ha il suo posto, e si mostra quello che
      c'e'. */
-  var POSTI = {accesso: 0, bacheche: 1, box: 2, chiudi: 3};
+  /* L'ordine e' quello: prima le sue cose (le bacheche, il Box), poi i
+     consumi che l'app mette in mezzo, poi le due uscite - quella di
+     tutti i giorni e quella definitiva, ultima perche' non si preme per
+     sbaglio quella sotto il dito. */
+  var POSTI = {bacheche: 0, box: 1, accesso: 2, chiudi: 3};
   var mie = [];
   function metti(dove, voce) { mie[POSTI[dove]] = voce; rifai(); }
   function rifai() {
@@ -378,8 +382,9 @@
      seguono quella che l'app ha scritto sull'<html>. */
   var DETTO = {
     it: {entra: "Entra", esci: "Esci",
-         chiudi: "Chiudi il profilo",
-         chiudiQ: "Via la bacheca e tutto quello che c'e' dentro. Non si torna indietro.",
+         chiudi: "Elimina l'account",
+         chiudiQ: "Via le tue bacheche, e l'account con loro. Non potrai piu' "
+                  + "entrare. Non si torna indietro.",
          bacheche: "Le mie bacheche", nuovaBacheca: "Bacheca nuova",
          comeSiChiama: "Come si chiama?", rinomina: "Cambia nome",
          buttaBacheca: "Butta questa bacheca",
@@ -396,8 +401,9 @@
          tanteScadute: "%d promemoria scaduti",
          nonRiesco: "Non ci riesco"},
     en: {entra: "Sign in", esci: "Sign out",
-         chiudi: "Close account",
-         chiudiQ: "Your board and everything in it. This cannot be undone.",
+         chiudi: "Delete account",
+         chiudiQ: "Your boards, and your account with them. You will not be "
+                  + "able to sign in again. This cannot be undone.",
          bacheche: "My boards", nuovaBacheca: "New board",
          comeSiChiama: "What is it called?", rinomina: "Rename",
          buttaBacheca: "Delete this board",

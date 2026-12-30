@@ -46,8 +46,6 @@ l'app, e' il cartello davanti.
 
 TITOLO = "Stick Note"
 RIGA = "Your board, managed by your agent."
-COME = ("Work, training or everyday life: hand it your notes, your voice "
-        "memos or a Box folder, and it keeps them in order.")
 GUARDA = "https://licitraleonardo.github.io/stick-note/"
 CODICE = "https://github.com/licitraleonardo/stick-note-sprite"
 
@@ -69,9 +67,7 @@ PAGINA = """<!doctype html>
          filter:drop-shadow(0 2px 8px rgba(0,0,0,.12))}}
   .carta{{fill:#FFE86B}} .piega{{fill:#E8CE4A}} .riga{{fill:#23211C}}
   h1{{font-size:27px;margin:0;letter-spacing:-.4px;font-weight:650}}
-  p{{margin:8px 0 0;color:#6B675D;font-size:15px}}
-  p.come{{margin:18px 0 28px;color:inherit;font-size:14.5px;line-height:1.6;
-          text-wrap:balance}}
+  p{{margin:8px 0 30px;color:#6B675D;font-size:15px}}
   a{{display:block;text-decoration:none;padding:13px 20px;border-radius:12px;
     background:#23211C;color:#F4F2EC;font-weight:600;font-size:15px}}
   a:hover{{filter:brightness(1.2)}}
@@ -80,7 +76,10 @@ PAGINA = """<!doctype html>
           margin-top:8px;text-decoration:underline;text-underline-offset:3px}}
   a.nuovo:hover{{filter:none;opacity:.7}}
   .chi{{margin-top:14px;font-size:12.5px;color:#6B675D}}
-  .chi b{{font-weight:600;color:inherit}}
+  .chi a.chiaro{{display:inline;background:none;color:inherit;padding:0;
+                font-weight:600;font-size:inherit;text-decoration:underline;
+                text-underline-offset:3px}}
+  .chi a.chiaro:hover{{filter:none;opacity:.65}}
   footer{{margin-top:34px;padding-top:16px;border-top:1px solid #DDD8CC;
          font-size:12.5px;color:#6B675D;line-height:2}}
   footer a{{display:inline;background:none;color:inherit;padding:0;font-weight:500;
@@ -115,14 +114,15 @@ PAGINA = """<!doctype html>
     </svg>
   </div>
   <p>{riga}</p>
-  <p class="come">{come}</p>
   <a href="/api/entra">Sign in</a>
   <a class="nuovo" href="/api/entra?nuovo=1">Create an account</a>
-  <div class="chi">Sign-in handled by <b>WorkOS</b></div>
+  <div class="chi">Sign-in handled by <a class="chiaro"
+       href="https://workos.com">WorkOS</a></div>
   <footer>
     <a href="{guarda}">See a board already filled</a><span class="sep">·</span><a
        href="{codice}">Code</a><br>
-    Built on Fly.io Sprites for Hack-mas
+    Built on <a href="https://fly.io/sprites">Fly.io Sprites</a> for <a
+       href="https://fly.io/hackmas">Hack-mas</a>
   </footer>
 </main>
 </body>
@@ -131,5 +131,5 @@ PAGINA = """<!doctype html>
 
 
 def pagina():
-    return PAGINA.format(titolo=TITOLO, riga=RIGA, come=COME,
+    return PAGINA.format(titolo=TITOLO, riga=RIGA,
                          guarda=GUARDA, codice=CODICE)

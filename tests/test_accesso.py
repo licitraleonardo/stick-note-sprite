@@ -353,10 +353,10 @@ def test_la_pagina_di_accesso_non_spiega_la_schermata():
     for didascalia in ("Click ", "below", "Enter your", "Use the button"):
         assert didascalia not in p, "didascalia sulla schermata: " + didascalia
     assert "prefers-color-scheme" in p, "deve stare in chiaro e in scuro"
-    # il claim e una riga su cosa succede. Non tre. (<p> veri: nell'SVG
-    # ci sono dei <path> e contarli come paragrafi non vuol dire niente)
+    # una riga sola, quella che dice cos'e'. (<p> veri: nell'SVG ci sono
+    # dei <path> e contarli come paragrafi non vuol dire niente)
     import re as _re
-    assert len(_re.findall(r"<p[ >]", p)) == 2, "la porta non si mette a raccontare"
+    assert len(_re.findall(r"<p[ >]", p)) == 1, "la porta non si mette a raccontare"
     assert len(p) < 4200, "sta diventando una pagina di marketing"
 
 
@@ -369,6 +369,18 @@ def test_la_porta_fa_vedere_una_bacheca_senza_iscriversi():
     assert benvenuto.GUARDA in p, "manca la via per guardare senza account"
     assert benvenuto.CODICE in p, "manca il codice"
     assert "Hack-mas" in p, "la gara va dichiarata dove la gente arriva"
+
+
+def test_i_nomi_citati_portano_dove_dicono():
+    """WorkOS, Fly.io e Hack-mas sono nomi di altri: chi li legge su una
+    pagina che non conosce vuole poterli controllare, e un nome scritto
+    e basta lo costringe a fidarsi o a cercarselo."""
+    from server import benvenuto
+    p = benvenuto.pagina()
+    for nome, dove in (("WorkOS", "https://workos.com"),
+                       ("Fly.io Sprites", "https://fly.io/sprites"),
+                       ("Hack-mas", "https://fly.io/hackmas")):
+        assert 'href="{}"'.format(dove) in p, nome + " e' scritto ma non linkato"
 
 
 def test_il_file_di_sincronia_non_pianta_piu_un_pulsante():
@@ -776,3 +788,35 @@ def test_il_foglietto_del_pannello_e_quello_di_casa():
     for colore in ("#FFE86B", "#E8CE4A", "#C9B23F", "#A89230"):
         assert colore in (RADICE / "sprite" / "pannello-authkit.css").read_text(
             encoding="utf-8"), "manca un colore del foglietto: " + colore
+
+
+def test_eliminare_l_account_lo_toglie_anche_da_workos(monkeypatch, c):
+    """Prima finiva con le bacheche: da noi niente, da loro la persona
+    restava registrata e al prossimo accesso si ritrovava dentro."""
+    from server import avvio
+    visto = {}
+    monkeypatch.setattr(workos, "disponibile", lambda: True)
+    monkeypatch.setattr(workos, "cancella_utente",
+                        lambda uid, cliente=None: visto.setdefault("chi", uid))
+    monkeypatch.setattr(avvio.bacheca, "cancella_tutto", lambda u: 3)
+    monkeypatch.setattr(avvio, "chi_sei", lambda r: "user_sparito")
+    r = c.post("/api/cancella-profilo")
+    assert r.status_code == 200 and r.json()["accesso"] is True
+    assert visto.get("chi") == "user_sparito", "WorkOS non l'ha saputo"
+
+
+def test_se_workos_non_risponde_i_dati_sono_via_lo_stesso(monkeypatch, c):
+    """Meglio un'identita' senza bacheche, che si cancella a mano, che
+    delle bacheche di cui nessuno e' piu' padrone."""
+    from server import avvio
+    monkeypatch.setattr(workos, "disponibile", lambda: True)
+
+    def rotto(uid, cliente=None):
+        raise workos.ErroreAccesso("giu'", "rete")
+
+    monkeypatch.setattr(workos, "cancella_utente", rotto)
+    monkeypatch.setattr(avvio.bacheca, "cancella_tutto", lambda u: 3)
+    monkeypatch.setattr(avvio, "chi_sei", lambda r: "user_sparito")
+    r = c.post("/api/cancella-profilo")
+    assert r.status_code == 200
+    assert r.json()["cancellato"] is True and r.json()["accesso"] is False

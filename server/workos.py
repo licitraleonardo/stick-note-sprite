@@ -141,3 +141,36 @@ def chi_e(codice, cliente=None):
         raise ErroreAccesso("WorkOS non ha detto chi e'", "json")
     return {"id": str(chi["id"]), "email": str(chi.get("email") or ""),
             "sessione": _sid(d.get("access_token"))}
+
+
+def cancella_utente(utente_id, cliente=None):
+    """Toglie la persona da WorkOS. Non "chiude", cancella.
+
+    Senza questa, "elimina l'account" eliminava la bacheca e basta: da
+    noi non c'era piu' niente, ma l'email restava registrata da loro e
+    il prossimo accesso ritrovava la stessa persona, con lo stesso id.
+    Chi preme quel pulsante vuole sparire, e sparire vuol dire anche da
+    dove e' tenuta la sua identita'.
+
+    Qui la chiave va nell'intestazione, non nel corpo: questa e' una API
+    del pannello, non il giro di accesso, e vuole il Bearer.
+    """
+    if not disponibile():
+        raise ErroreAccesso("manca la configurazione di WorkOS", "senza-chiave")
+    if not str(utente_id or "").strip():
+        raise ErroreAccesso("senza id non si cancella nessuno", "senza-id")
+    mio = cliente or httpx.Client(timeout=20.0)
+    try:
+        r = mio.delete(
+            CASA + "/user_management/users/" + str(utente_id),
+            headers={"authorization": "Bearer " + chiave()})
+        # 404 vuol dire che da loro non c'e' gia' piu': per chi se ne va
+        # e' il risultato voluto, non un errore.
+        if r.status_code >= 400 and r.status_code != 404:
+            raise ErroreAccesso("WorkOS dice {}".format(r.status_code), "http")
+    except httpx.HTTPError as e:
+        raise ErroreAccesso("non arrivo a WorkOS: {}".format(e), "rete")
+    finally:
+        if cliente is None:
+            mio.close()
+    return True
