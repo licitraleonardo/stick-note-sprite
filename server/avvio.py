@@ -150,12 +150,16 @@ def _sicuro(request):
 
 
 @app.get("/api/entra")
-def entra(request: Request):
-    """Porta la persona da WorkOS, con uno stato che ci inventiamo noi."""
+def entra(request: Request, nuovo: int = 0):
+    """Porta la persona da WorkOS, con uno stato che ci inventiamo noi.
+
+    ?nuovo=1 la porta sulla registrazione invece che sull'accesso.
+    """
     if not workos.disponibile():
         raise HTTPException(503, "nessun accesso collegato")
     stato = secrets.token_urlsafe(24)
-    r = RedirectResponse(workos.dove_entrare(stato), status_code=302)
+    r = RedirectResponse(workos.dove_entrare(stato, nuovo=bool(nuovo)),
+                         status_code=302)
     r.set_cookie(STATO, stato, max_age=600, httponly=True, samesite="lax",
                  secure=_sicuro(request), path="/")
     return r

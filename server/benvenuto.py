@@ -19,6 +19,13 @@ Sotto al pulsante c'e' una riga sola: chi tiene la password. Non spiega
 la schermata - dice a chi stai per darla, che e' l'unica cosa che uno
 vuole sapere prima di premere, e qui la risposta non siamo noi.
 
+E sotto, piu' piccolo, come si fa un account. Per un po' qui c'e' stato
+solo "Sign in", perche' AuthKit tiene accesso e registrazione nella
+stessa pagina e di la' si passa dall'uno all'altro. Ma chi non ha un
+account si trovava davanti una porta che diceva "entra" e nessun segno
+che ci fosse un modo di farselo dare, il nome di una chiave. Non e' un
+testo che spiega la schermata: e' la seconda cosa che si puo' fare.
+
 La pagina e' scritta qui e non costruita da costruisci.py: non e'
 l'app, e' il cartello davanti.
 """
@@ -48,6 +55,9 @@ PAGINA = """<!doctype html>
     background:#23211C;color:#F4F2EC;font-weight:600;font-size:15px}}
   a:hover{{filter:brightness(1.2)}}
   a:focus-visible{{outline:2px solid #23211C;outline-offset:3px}}
+  a.nuovo{{background:none;color:#23211C;font-weight:500;padding:11px 20px;
+          margin-top:8px;text-decoration:underline;text-underline-offset:3px}}
+  a.nuovo:hover{{filter:none;opacity:.7}}
   .chi{{margin-top:14px;font-size:12.5px;color:#6B675D}}
   .chi b{{font-weight:600;color:inherit}}
   @media (prefers-color-scheme: dark){{
@@ -55,6 +65,7 @@ PAGINA = """<!doctype html>
     p{{color:#A19D93}}
     .segno{{background:#C9B23F;box-shadow:0 2px 10px rgba(0,0,0,.5)}}
     a{{background:#ECEAE4;color:#17181B}}
+    a.nuovo{{background:none;color:#ECEAE4}}
     .chi{{color:#A19D93}}
     a:focus-visible{{outline-color:#ECEAE4}}
   }}
@@ -66,6 +77,7 @@ PAGINA = """<!doctype html>
   <h1>{titolo}</h1>
   <p>{riga}</p>
   <a href="/api/entra">Sign in</a>
+  <a class="nuovo" href="/api/entra?nuovo=1">Create an account</a>
   <div class="chi">Sign-in handled by <b>WorkOS</b></div>
 </main>
 </body>

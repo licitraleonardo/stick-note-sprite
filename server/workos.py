@@ -48,17 +48,28 @@ def dove_torna():
     return casa + "/api/entra/torna" if casa else ""
 
 
-def dove_entrare(stato):
-    """L'indirizzo a cui mandare la persona."""
+def dove_entrare(stato, nuovo=False):
+    """L'indirizzo a cui mandare la persona.
+
+    `nuovo` apre la schermata di registrazione invece di quella di
+    accesso. Le due stanno nella stessa pagina di AuthKit, con un link
+    per passare dall'una all'altra, ma chi non ha un account deve
+    trovarsi davanti la sua: arrivare su "accedi" e dover capire che si
+    puo' anche creare qualcosa e' un passaggio in piu' per chi ha meno
+    voglia di farlo.
+    """
     if not disponibile():
         raise ErroreAccesso("manca la configurazione di WorkOS", "senza-chiave")
-    return CASA + "/user_management/authorize?" + urlencode({
+    dati = {
         "client_id": cliente_id(),
         "redirect_uri": dove_torna(),
         "response_type": "code",
         "provider": "authkit",
         "state": stato,
-    })
+    }
+    if nuovo:
+        dati["screen_hint"] = "sign-up"
+    return CASA + "/user_management/authorize?" + urlencode(dati)
 
 
 def chi_e(codice, cliente=None):

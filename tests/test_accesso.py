@@ -323,13 +323,21 @@ def test_io_dice_quando_sei_a_casa_tua(c, monkeypatch):
 
 
 def test_la_pagina_di_accesso_non_spiega_la_schermata():
-    """Una porta con un pulsante solo non ha bisogno di didascalie."""
+    """Una porta non ha bisogno di didascalie.
+
+    Chiedeva anche un link solo. Il secondo pero' non e' una didascalia:
+    e' l'altra cosa che si puo' fare, farsi un account, e senza quella
+    la porta diceva "entra" a chi non ha la chiave. Quello che il test
+    deve tenere fuori sono le righe che raccontano l'app.
+    """
     from server import benvenuto
     p = benvenuto.pagina()
-    assert p.count("<a ") == 1, "un solo modo di entrare"
+    assert p.count("<a ") == 2, "entrare, e farsi un account"
     for sparito in ("Free, and your board", "Drop a file in Box", "Reminder"):
         assert sparito not in p, sparito + " e' tornato"
     assert "prefers-color-scheme" in p, "deve stare in chiaro e in scuro"
+    # niente paragrafi oltre alla riga che dice cos'e'
+    assert p.count("<p>") == 1, "la porta non si mette a spiegare"
 
 
 def test_il_file_di_sincronia_non_pianta_piu_un_pulsante():
@@ -524,3 +532,39 @@ def test_dopo_l_uscita_si_e_fuori_davvero(c, monkeypatch, pulito):
     c.cookies.clear()                      # il browser obbedisce al set-cookie
     d = c.get("/api/io").json()
     assert not d["dentro"] and not d["casa"], d
+
+
+def test_la_porta_dice_anche_come_farsi_un_account():
+    """AuthKit tiene accesso e registrazione nella stessa pagina, ma chi non
+    ha un account deve vedere che puo' farselo: una porta che dice solo
+    "entra" e' il nome di una chiave che non hai."""
+    from server import benvenuto
+    h = benvenuto.pagina()
+    assert "/api/entra?nuovo=1" in h
+    assert "Create an account" in h
+
+
+def test_entra_con_nuovo_porta_sulla_registrazione(monkeypatch):
+    from server import workos
+    monkeypatch.setenv("WORKOS_API_KEY", "sk_prova")
+    monkeypatch.setenv("WORKOS_CLIENT_ID", "client_prova")
+    monkeypatch.setenv("BACHECA_URL", "https://esempio.it")
+    assert "screen_hint=sign-up" in workos.dove_entrare("s", nuovo=True)
+
+
+def test_entra_normale_non_la_chiede(monkeypatch):
+    from server import workos
+    monkeypatch.setenv("WORKOS_API_KEY", "sk_prova")
+    monkeypatch.setenv("WORKOS_CLIENT_ID", "client_prova")
+    monkeypatch.setenv("BACHECA_URL", "https://esempio.it")
+    assert "screen_hint" not in workos.dove_entrare("s")
+
+
+def test_la_rotta_passa_la_richiesta_a_workos(c, monkeypatch, pulito):
+    monkeypatch.setenv("WORKOS_API_KEY", "sk_prova")
+    monkeypatch.setenv("WORKOS_CLIENT_ID", "client_prova")
+    monkeypatch.setenv("BACHECA_URL", "https://esempio.it")
+    r = c.get("/api/entra?nuovo=1", follow_redirects=False)
+    assert "screen_hint=sign-up" in r.headers["location"]
+    r = c.get("/api/entra", follow_redirects=False)
+    assert "screen_hint" not in r.headers["location"]
