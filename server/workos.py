@@ -14,6 +14,8 @@ Lo stato serve a non farsi portare a casa un accesso altrui: se quello
 che torna non e' quello che avevamo mandato, non se ne fa niente.
 """
 
+import base64
+import json
 import os
 from urllib.parse import urlencode
 
@@ -72,8 +74,40 @@ def dove_entrare(stato, nuovo=False):
     return CASA + "/user_management/authorize?" + urlencode(dati)
 
 
+def _sid(access_token):
+    """Il session_id, che WorkOS mette nel claim "sid" dell'access token.
+
+    Si legge senza verificare la firma, e va bene: il token arriva da
+    WorkOS su https, in risposta a una chiamata nostra con la nostra
+    chiave. Non e' una credenziale che qualcuno ci ha passato, e il sid
+    serve solo a dire a WorkOS quale sessione chiudere. Se il formato
+    non e' quello che ci aspettiamo si torna stringa vuota: si perde
+    l'uscita pulita, non l'accesso.
+    """
+    try:
+        pezzo = str(access_token or "").split(".")[1]
+        pezzo += "=" * (-len(pezzo) % 4)
+        return str(json.loads(base64.urlsafe_b64decode(pezzo)).get("sid") or "")
+    except Exception:
+        return ""
+
+
+def dove_uscire(sessione_id, torna_a=""):
+    """L'indirizzo che chiude la sessione DI WORKOS.
+
+    Senza questo passaggio uscire non serve a niente: noi cancelliamo i
+    nostri cookie, ma AuthKit la sua sessione ce l'ha ancora, e al clic
+    dopo rifa' entrare la stessa persona senza chiedere niente. Chi
+    voleva provare con un altro account non ci riusciva.
+    """
+    dati = {"session_id": str(sessione_id)}
+    if torna_a:
+        dati["return_to"] = torna_a
+    return CASA + "/user_management/sessions/logout?" + urlencode(dati)
+
+
 def chi_e(codice, cliente=None):
-    """Scambia il codice con la persona: {"id", "email"}.
+    """Scambia il codice con la persona: {"id", "email", "sessione"}.
 
     La chiave non finisce mai in un indirizzo: va nel corpo, che non si
     scrive nei log di nessuno.
@@ -105,4 +139,5 @@ def chi_e(codice, cliente=None):
     chi = d.get("user") or {}
     if not chi.get("id"):
         raise ErroreAccesso("WorkOS non ha detto chi e'", "json")
-    return {"id": str(chi["id"]), "email": str(chi.get("email") or "")}
+    return {"id": str(chi["id"]), "email": str(chi.get("email") or ""),
+            "sessione": _sid(d.get("access_token"))}

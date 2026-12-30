@@ -142,6 +142,7 @@ def chi_sei(request):
 
 STATO = "stick-note-stato"
 STATO_BOX = "stick-note-box"          # lo stesso giro, ma per il consenso di Box
+SESSIONE_WS = "stick-note-ws"         # quale sessione chiudere, uscendo, da WorkOS
 
 
 def _sicuro(request):
@@ -191,6 +192,13 @@ def torna(request: Request, code: str = "", state: str = ""):
     r.delete_cookie(STATO, path="/")
     r.set_cookie(sessione.NOME, sessione.fai(chi["id"]), max_age=sessione.DURATA,
                  httponly=True, samesite="lax", secure=_sicuro(request), path="/")
+    # Quale sessione chiudere quando uscira'. Non e' una credenziale -
+    # da solo non apre niente - ma non ha motivo di stare in chiaro per
+    # il javascript, quindi httponly come gli altri.
+    if chi.get("sessione"):
+        r.set_cookie(SESSIONE_WS, chi["sessione"], max_age=sessione.DURATA,
+                     httponly=True, samesite="lax", secure=_sicuro(request),
+                     path="/")
     return r
 
 
@@ -208,8 +216,22 @@ def esci(request: Request):
     Per tornare alla bacheca condivisa c'e' il link col token, che e'
     il modo in cui ci si entra la prima volta.
     """
-    r = JSONResponse({"uscito": True})
+    # E poi si esce anche da WorkOS. Senza, i nostri cookie se ne vanno
+    # ma la sessione di AuthKit resta in piedi: al clic dopo rifa'
+    # entrare la stessa persona senza chiedere niente, e chi voleva
+    # provare con un altro account non ci riusciva. Il giro giusto e'
+    # questo: prima si chiude la nostra, poi si manda il browser da
+    # loro, che chiudono la propria e lo rimandano qui.
+    ws = request.cookies.get(SESSIONE_WS, "")
+    dove = ""
+    if ws and workos.disponibile():
+        try:
+            dove = workos.dove_uscire(ws, conf.valore("BACHECA_URL", "").rstrip("/"))
+        except workos.ErroreAccesso:
+            dove = ""
+    r = JSONResponse({"uscito": True, "poi": dove})
     r.delete_cookie(sessione.NOME, path="/")
+    r.delete_cookie(SESSIONE_WS, path="/")
     r.delete_cookie(COOKIE, path="/", samesite="strict", secure=_sicuro(request))
     return r
 

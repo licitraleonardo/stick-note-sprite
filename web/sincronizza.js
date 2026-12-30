@@ -230,9 +230,15 @@
           voce: parole()[d.dentro ? "esci" : "entra"],
           fai: function () {
             if (!d.dentro) { location.href = "/api/entra"; return; }
+            /* Il server dice dove mandare il browser dopo: e' WorkOS che
+               chiude la sua sessione. Senza quel passaggio si resta
+               dentro da loro, e il clic dopo rifa' entrare la stessa
+               persona senza chiedere niente. Se non lo dice - non c'e'
+               WorkOS, o il cookie e' scaduto - si torna a casa. */
             fetch("/api/esci", {method: "POST"})
-              .then(function () { location.href = "/"; })
-              .catch(function () {});
+              .then(function (r) { return r.ok ? r.json() : null; })
+              .then(function (d) { location.href = (d && d.poi) || "/"; })
+              .catch(function () { location.href = "/"; });
           }
         });
         /* Chiudere il profilo ha senso solo per chi ne ha uno: la bacheca

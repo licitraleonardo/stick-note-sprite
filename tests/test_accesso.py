@@ -519,8 +519,11 @@ def test_uscire_vuol_dire_uscire_anche_dal_token(c, monkeypatch, pulito):
     assert r.status_code == 200
     spenti = [v for v in r.headers.get_list("set-cookie")
               if "Max-Age=0" in v or "expires=Thu, 01 Jan 1970" in v.lower()]
-    assert len(spenti) == 2, "deve spegnere tutti e due i cookie: %s" % spenti
-    assert any("stick-note-token" in v for v in spenti), "il token resta acceso"
+    # Quali, non quanti: uscendo si spegne anche il cookie che dice a
+    # WorkOS quale sessione chiudere, e contarli bloccava il prossimo
+    # cookie che avra' senso buttare via qui.
+    for ci_vuole in ("stick-note-token", "stick-note-chi"):
+        assert any(ci_vuole in v for v in spenti), ci_vuole + " resta acceso"
 
 
 def test_dopo_l_uscita_si_e_fuori_davvero(c, monkeypatch, pulito):
@@ -568,3 +571,67 @@ def test_la_rotta_passa_la_richiesta_a_workos(c, monkeypatch, pulito):
     assert "screen_hint=sign-up" in r.headers["location"]
     r = c.get("/api/entra", follow_redirects=False)
     assert "screen_hint" not in r.headers["location"]
+
+
+# ---- uscire da WorkOS, non solo da qui ----
+# Il bug: i nostri cookie se ne andavano, la sessione di AuthKit no. Al
+# clic dopo rientrava la stessa persona senza che nessuno chiedesse
+# niente, e provare con un altro account era impossibile.
+
+def test_il_sid_si_legge_dall_access_token():
+    import base64 as b64, json as js
+    from server import workos
+    dentro = b64.urlsafe_b64encode(js.dumps({"sid": "session_01X"}).encode()).decode()
+    assert workos._sid("testa." + dentro.rstrip("=") + ".firma") == "session_01X"
+
+
+def test_un_token_storto_non_fa_saltare_l_accesso():
+    """Si perde l'uscita pulita, non l'ingresso."""
+    from server import workos
+    for brutto in ("", None, "rotto", "a.b", "a.$$$.c"):
+        assert workos._sid(brutto) == ""
+
+
+def test_l_indirizzo_di_uscita_dice_quale_sessione():
+    from server import workos
+    u = workos.dove_uscire("session_01X", "https://esempio.it")
+    assert "session_id=session_01X" in u and "return_to=https%3A%2F%2Fesempio.it" in u
+    assert "/user_management/sessions/logout" in u
+
+
+def test_senza_dove_tornare_non_si_inventa_niente():
+    from server import workos
+    assert "return_to" not in workos.dove_uscire("session_01X")
+
+
+def test_uscendo_il_server_dice_dove_andare(c, monkeypatch, pulito):
+    monkeypatch.setenv("WORKOS_API_KEY", "sk_prova")
+    monkeypatch.setenv("WORKOS_CLIENT_ID", "client_prova")
+    monkeypatch.setenv("BACHECA_URL", "https://esempio.it/")
+    entra_come(c, monkeypatch, "user_aa")
+    c.cookies.set("stick-note-ws", "session_01X")
+    d = c.post("/api/esci").json()
+    assert "session_id=session_01X" in d["poi"]
+
+
+def test_senza_la_sessione_di_workos_si_esce_lo_stesso(c, monkeypatch, pulito):
+    """Il cookie puo' mancare: scaduto, o un accesso vecchio. Non e' un
+    motivo per lasciare qualcuno dentro."""
+    entra_come(c, monkeypatch, "user_aa")
+    d = c.post("/api/esci").json()
+    assert d["uscito"] is True and not d.get("poi")
+
+
+def test_uscendo_si_butta_via_anche_quel_cookie(c, monkeypatch, pulito):
+    entra_come(c, monkeypatch, "user_aa")
+    c.cookies.set("stick-note-ws", "session_01X")
+    spenti = [v for v in c.post("/api/esci").headers.get_list("set-cookie")
+              if "Max-Age=0" in v or "1970" in v.lower()]
+    assert any("stick-note-ws" in v for v in spenti), spenti
+
+
+def test_il_menu_segue_dove_dice_il_server():
+    from pathlib import Path
+    js = (Path(__file__).resolve().parent.parent / "web" / "sincronizza.js").read_text(
+        encoding="utf-8")
+    assert "d.poi" in js, "il javascript ignora dove mandarlo"
