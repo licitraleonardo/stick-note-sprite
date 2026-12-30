@@ -8,7 +8,7 @@ import pytest
 
 from fastapi.testclient import TestClient
 
-from server import bacheca, box, box_mio
+from server import bacheca, box, box_mio, conf
 from server.avvio import app
 from test_accesso import entra_come          # noqa: F401  (lo usano i test qui sotto)
 
@@ -29,7 +29,11 @@ def pulito(tmp_path, monkeypatch):
 
 @pytest.fixture
 def configurato(pulito, monkeypatch):
-    valori = {"BOX_CLIENT_ID": "id-finto", "BOX_CLIENT_SECRET": "chiave-finta",
+    # BOX_PER_UTENTE e' l'interruttore: senza, le chiavi da sole non
+    # accendono niente, perche' l'indirizzo di ritorno va registrato
+    # nella console di Box e non sempre si puo'.
+    valori = {"BOX_PER_UTENTE": "1",
+              "BOX_CLIENT_ID": "id-finto", "BOX_CLIENT_SECRET": "chiave-finta",
               "BACHECA_URL": "https://esempio.test"}
     monkeypatch.setattr(box_mio.conf, "valore", lambda n, d="": valori.get(n, d))
     return valori
@@ -312,3 +316,19 @@ def test_chi_ha_un_account_invece_si(c, monkeypatch, pulito):
     monkeypatch.setattr(avvio.box, "da_leggere", lambda **k: [])
     entra_come(c, monkeypatch, "user_aa")
     assert c.get("/api/deposito").json()["puoi_collegare"] is True
+
+
+def test_senza_interruttore_le_chiavi_non_bastano(monkeypatch, tmp_path):
+    """Le chiavi ci sono ma l'indirizzo di ritorno non e' registrato da Box.
+
+    E' il caso vero: la console di Box rifiuta il salvataggio su un
+    account senza developer, e il giro finirebbe su
+    "redirect_uri_mismatch" dopo che la persona ha premuto un pulsante
+    nostro. Meglio non mostrarlo.
+    """
+    monkeypatch.setattr(bacheca, "CARTELLA", tmp_path)
+    monkeypatch.setattr(conf, "tutte", lambda: {
+        "BOX_CLIENT_ID": "id-finto", "BOX_CLIENT_SECRET": "chiave-finta",
+        "BACHECA_URL": "https://esempio.test"})
+    monkeypatch.delenv("BOX_PER_UTENTE", raising=False)
+    assert box_mio.acceso() is False

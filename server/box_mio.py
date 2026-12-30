@@ -37,6 +37,25 @@ class ErroreBox(Exception):
 
 
 def acceso():
+    """Ci vogliono le chiavi, e che qualcuno abbia acceso l'interruttore.
+
+    Le chiavi da sole non bastano: l'OAuth di Box vuole anche che
+    l'indirizzo di ritorno sia registrato nella console di Box, e
+    quella pagina si salva solo con un account developer - su un
+    account normale il salvataggio viene rifiutato senza dire
+    perche'. Finche' non lo e', il giro finisce su
+    "redirect_uri_mismatch" e la persona vede una pagina di errore
+    di Box dopo aver premuto un pulsante nostro.
+    Quindi un interruttore a parte, spento di suo: chi monta questa
+    bacheca e ha registrato l'indirizzo scrive BOX_PER_UTENTE=1 e la
+    voce torna. Senza, la voce non compare proprio - che e' la
+    stessa regola del chip "Da Box": un pulsante che non puo'
+    funzionare e' peggio di nessun pulsante.
+    Niente di tutto questo tocca il connettore Box dello Sprite, che
+    e' un'altra strada e funziona: quello legge la cartella del
+    padrone di casa e non chiede niente a nessuno."""
+    if conf.valore("BOX_PER_UTENTE", "").strip().lower() in ("", "0", "no", "false"):
+        return False
     return bool(conf.valore("BOX_CLIENT_ID") and conf.valore("BOX_CLIENT_SECRET"))
 
 
