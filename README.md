@@ -7,13 +7,16 @@ search the board by meaning instead of by spelling.
 
 Built for **Hack-mas 2026** (26 December – 1 January).
 
+Live at **<https://sticknote.fyi>**, which forwards to the Sprite's own address
+below — Sprites have no custom domains, so the short name is a redirect and the
+bar then shows where you really are.
+
 **See it without signing up** — three boards, three jobs, no account and nothing
 to spend:
 
-- <https://bacheca-b3jwt.sprites.app/esempio> — a US law student in exam week
-- <https://bacheca-b3jwt.sprites.app/esempio/sviluppo> — a developer mid-release
-- <https://bacheca-b3jwt.sprites.app/esempio/professionista> — someone working for
-  themselves
+- <https://sticknote.fyi/esempio> — a US law student in exam week
+- <https://sticknote.fyi/esempio/sviluppo> — a developer mid-release
+- <https://sticknote.fyi/esempio/professionista> — someone working for themselves
 
 Each one opens on a hand-arranged view: the note you are working on large and
 open, the rest small around it. Everything that works without a server works
