@@ -635,3 +635,33 @@ def test_il_menu_segue_dove_dice_il_server():
     js = (Path(__file__).resolve().parent.parent / "web" / "sincronizza.js").read_text(
         encoding="utf-8")
     assert "d.poi" in js, "il javascript ignora dove mandarlo"
+
+
+# ---- un segno solo, non due ----
+# La porta e' nostra, la schermata dopo la disegna WorkOS: due pagine di
+# fila, e chi entra le vede una dopo l'altra. Con due simboli diversi
+# sembrano due prodotti.
+
+def test_la_porta_mostra_il_foglietto_non_un_quadrato():
+    from server import benvenuto
+    p = benvenuto.pagina()
+    assert 'class="segno"' in p and "<svg" in p
+    assert "M40 36 h176 v134 l-46 46 h-130 z" in p, "non e' il disegno del foglietto"
+
+
+def test_il_foglietto_cambia_colore_con_il_tema():
+    """Il giallo acceso su fondo nero abbaglia: in scuro ne serve uno spento."""
+    from server import benvenuto
+    p = benvenuto.pagina()
+    assert "#FFE86B" in p and "#C9B23F" in p
+    i = p.index("prefers-color-scheme")
+    assert "#C9B23F" in p[i:], "il giallo spento non sta nel blocco del tema scuro"
+
+
+def test_il_disegno_della_porta_e_quello_del_file():
+    """Se qualcuno ritocca web/icona.svg e non la porta, i due segni divergono."""
+    from server import benvenuto
+    svg = (RADICE / "web" / "icona.svg").read_text(encoding="utf-8")
+    p = benvenuto.pagina()
+    for pezzo in ("M40 36 h176 v134 l-46 46 h-130 z", "M216 170 h-46 v46 z"):
+        assert pezzo in svg and pezzo in p, pezzo + " non sta in tutti e due"

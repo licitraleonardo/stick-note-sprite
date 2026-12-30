@@ -46,9 +46,9 @@ PAGINA = """<!doctype html>
        background:#F4F2EC;color:#23211C;
        font:16px/1.55 "Segoe UI",system-ui,-apple-system,sans-serif}}
   main{{width:100%;max-width:340px;text-align:center}}
-  .segno{{width:34px;height:34px;border-radius:5px;background:#FFE86B;
-         margin:0 auto 22px;transform:rotate(-6deg);
-         box-shadow:0 2px 8px rgba(0,0,0,.10)}}
+  .segno{{width:40px;height:40px;margin:0 auto 20px;display:block;
+         filter:drop-shadow(0 2px 8px rgba(0,0,0,.12))}}
+  .carta{{fill:#FFE86B}} .piega{{fill:#E8CE4A}} .riga{{fill:#23211C}}
   h1{{font-size:27px;margin:0;letter-spacing:-.4px;font-weight:650}}
   p{{margin:8px 0 30px;color:#6B675D;font-size:15px}}
   a{{display:block;text-decoration:none;padding:13px 20px;border-radius:12px;
@@ -63,7 +63,8 @@ PAGINA = """<!doctype html>
   @media (prefers-color-scheme: dark){{
     body{{background:#17181B;color:#ECEAE4}}
     p{{color:#A19D93}}
-    .segno{{background:#C9B23F;box-shadow:0 2px 10px rgba(0,0,0,.5)}}
+    .segno{{filter:drop-shadow(0 2px 10px rgba(0,0,0,.5))}}
+    .carta{{fill:#C9B23F}} .piega{{fill:#A89230}} .riga{{fill:#17181B}}
     a{{background:#ECEAE4;color:#17181B}}
     a.nuovo{{background:none;color:#ECEAE4}}
     .chi{{color:#A19D93}}
@@ -73,7 +74,15 @@ PAGINA = """<!doctype html>
 </head>
 <body>
 <main>
-  <div class="segno" aria-hidden="true"></div>
+  <svg class="segno" viewBox="0 0 256 256" aria-hidden="true">
+    <g transform="rotate(-4 128 128)">
+      <path class="carta" d="M40 36 h176 v134 l-46 46 h-130 z"/>
+      <path class="piega" d="M216 170 h-46 v46 z"/>
+      <rect class="riga" x="68" y="78"  width="120" height="13" rx="6.5"/>
+      <rect class="riga" x="68" y="110" width="150" height="13" rx="6.5" opacity=".5"/>
+      <rect class="riga" x="68" y="142" width="96"  height="13" rx="6.5" opacity=".5"/>
+    </g>
+  </svg>
   <h1>{titolo}</h1>
   <p>{riga}</p>
   <a href="/api/entra">Sign in</a>
