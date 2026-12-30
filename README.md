@@ -7,6 +7,11 @@ search the board by meaning instead of by spelling.
 
 Built for **Hack-mas 2026** (26 December – 1 January).
 
+**See it without signing up:** <https://bacheca-b3jwt.sprites.app/esempio> — nineteen
+sticky notes the agent wrote on its own from a Box folder: a rental PDF, a site
+walk dictated into a phone, the notes from a project kickoff. Read-only, no
+account, nothing to spend.
+
 ## What is new here, and what is not
 
 Everything in this repository was written during Hack-mas: the agent, the Sprite
@@ -139,6 +144,16 @@ reranking (`/rerank`) go through; every data-plane call — `/vectors/upsert`,
 `/query`, `/records/.../upsert`, even `DELETE /indexes/{name}` — comes back
 `403 endpoint is not supported by the Pinecone connector`, because the vectors
 of an index live on a per-index host the connector does not reach.
+
+**Box comes in two ways, and only one of them works.** The connector above is the
+Sprite's own: it reads the host's folder, needs nothing from the visitor, and is
+what the example board was built from. There is also code for *your* Box — sign in
+with Box, and the agent reads your folder instead — and that one is switched off
+(`BOX_PER_UTENTE`). Box's developer console refuses to save a redirect URI on an
+account without a developer plan, so the round trip ends on
+`redirect_uri_mismatch` after the visitor has pressed a button of ours. The menu
+entry stays hidden until someone with that plan registers the address and turns
+the switch on.
 
 So the vectors sit on the Sprite's own disk, and search runs in two stages:
 cosine picks a wide shortlist locally, then Pinecone's reranker reads query and
