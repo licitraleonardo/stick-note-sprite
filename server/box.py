@@ -13,7 +13,16 @@ import os
 
 import httpx
 
-GATEWAY = os.environ.get("BOX_GATEWAY", "").rstrip("/")
+# Letto a ogni giro, non una volta sola all'avvio, e anche dalle
+# impostazioni e non solo dall'ambiente: gli altri connettori -
+# Pinecone, Resend - stanno nel file delle impostazioni, e Box era
+# l'unico a pretendere la variabile nel servizio. Risultato: bastava
+# un riavvio con l'ambiente diverso perche' la cartella sparisse
+# senza che niente lo dicesse, e il connettore sembrava scollegato
+# mentre era li'.
+def gateway():
+    from server import conf
+    return conf.valore("BOX_GATEWAY", "").rstrip("/")
 CARTELLA = os.environ.get("BOX_CARTELLA", "Stick Note")
 RADICE = "0"                       # su Box la cartella di partenza si chiama cosi'
 
@@ -65,9 +74,10 @@ class Via(object):
 
 
 def via_gateway():
-    if not GATEWAY:
+    g = gateway()
+    if not g:
         raise NonCollegato("BOX_GATEWAY non c'e': collega il connettore Box")
-    return Via(GATEWAY, _prefisso)
+    return Via(g, _prefisso)
 
 
 def via_token(token):
@@ -78,7 +88,7 @@ def via_token(token):
 
 
 def apri(timeout=90):
-    if not GATEWAY:
+    if not gateway():
         raise NonCollegato("BOX_GATEWAY non c'e': collega il connettore Box")
     return httpx.Client(timeout=timeout, follow_redirects=True)
 
@@ -97,7 +107,7 @@ def media_di(nome):
 
 def _indirizzo(pezzo, prefisso=None):
     p = _prefisso if prefisso is None else prefisso
-    return "{}/{}{}".format(GATEWAY, p or "", pezzo.lstrip("/"))
+    return "{}/{}{}".format(gateway(), p or "", pezzo.lstrip("/"))
 
 
 def _chiedi(cliente, pezzo, via=None, **kw):

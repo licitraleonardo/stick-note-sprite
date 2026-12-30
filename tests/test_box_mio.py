@@ -250,7 +250,7 @@ def test_se_la_persona_dice_di_no_a_box(c, monkeypatch, pulito):
 
 def test_il_deposito_dice_se_e_il_tuo_box(c, monkeypatch, pulito):
     from server import avvio
-    monkeypatch.setattr(avvio.box, "GATEWAY", "")
+    monkeypatch.setattr(avvio.box, "gateway", (lambda v: (lambda: v))(""))
     monkeypatch.setattr(avvio.box_mio, "acceso", lambda: True)
     entra_come(c, monkeypatch, "user_aa")
     d = c.get("/api/deposito").json()
@@ -263,7 +263,7 @@ def test_se_il_token_scade_non_si_vede_la_cartella_di_un_altro(c, monkeypatch, p
     davanti la cartella della demo - che e' di qualcun altro - senza che
     niente te lo dica. Meglio dire che e' scaduto."""
     from server import avvio
-    monkeypatch.setattr(avvio.box, "GATEWAY", "http://finto/gateway")
+    monkeypatch.setattr(avvio.box, "gateway", (lambda v: (lambda: v))("http://finto/gateway"))
     monkeypatch.setattr(avvio.box_mio, "acceso", lambda: True)
     monkeypatch.setattr(avvio.box_mio, "collegato", lambda u: True)
     monkeypatch.setattr(avvio.box_mio, "via_di",
@@ -278,7 +278,7 @@ def test_se_il_token_scade_non_si_vede_la_cartella_di_un_altro(c, monkeypatch, p
 
 def test_col_token_scaduto_nemmeno_il_caricamento_prende_roba_altrui(c, monkeypatch, pulito):
     from server import avvio
-    monkeypatch.setattr(avvio.box, "GATEWAY", "http://finto/gateway")
+    monkeypatch.setattr(avvio.box, "gateway", (lambda v: (lambda: v))("http://finto/gateway"))
     monkeypatch.setattr(avvio.box_mio, "acceso", lambda: True)
     monkeypatch.setattr(avvio.box_mio, "collegato", lambda u: True)
     monkeypatch.setattr(avvio.box_mio, "via_di",
@@ -296,7 +296,7 @@ def test_a_casa_non_si_offre_di_collegare_box(c, monkeypatch, pulito):
     connettore, e _la_sua_via(None) non guarda nemmeno: la voce sarebbe un
     pulsante che porta a un 401."""
     from server import avvio
-    monkeypatch.setattr(avvio.box, "GATEWAY", "http://finto/gateway")
+    monkeypatch.setattr(avvio.box, "gateway", (lambda v: (lambda: v))("http://finto/gateway"))
     monkeypatch.setattr(avvio.box_mio, "acceso", lambda: True)
     monkeypatch.setattr(avvio.box, "da_leggere", lambda **k: [])
     monkeypatch.setenv("TOKEN", "abc")
@@ -306,7 +306,7 @@ def test_a_casa_non_si_offre_di_collegare_box(c, monkeypatch, pulito):
 
 def test_chi_ha_un_account_invece_si(c, monkeypatch, pulito):
     from server import avvio
-    monkeypatch.setattr(avvio.box, "GATEWAY", "http://finto/gateway")
+    monkeypatch.setattr(avvio.box, "gateway", (lambda v: (lambda: v))("http://finto/gateway"))
     monkeypatch.setattr(avvio.box_mio, "acceso", lambda: True)
     monkeypatch.setattr(avvio.box_mio, "collegato", lambda u: False)
     monkeypatch.setattr(avvio.box, "da_leggere", lambda **k: [])

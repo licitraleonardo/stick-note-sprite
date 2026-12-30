@@ -147,7 +147,7 @@ def test_e_la_spesa_del_giro_finisce_sul_disco(c, monkeypatch, pulito):
 
 def test_senza_box_il_deposito_lo_dice(c, monkeypatch):
     from server import box
-    monkeypatch.setattr(box, "GATEWAY", "")
+    monkeypatch.setattr(box, "gateway", (lambda v: (lambda: v))(""))
     d = c.get("/api/deposito").json()
     assert d["collegato"] is False and d["file"] == []
 
@@ -155,7 +155,7 @@ def test_senza_box_il_deposito_lo_dice(c, monkeypatch):
 def test_il_deposito_elenca_e_segna_quelli_gia_letti(c, monkeypatch, pulito):
     import json
     from server import agente, box
-    monkeypatch.setattr(box, "GATEWAY", "http://finto")
+    monkeypatch.setattr(box, "gateway", (lambda v: (lambda: v))("http://finto"))
     monkeypatch.setattr(box, "da_leggere", lambda *a, **k: [
         {"id": "1", "nome": "contratto.pdf", "media": "application/pdf", "byte": 900},
         {"id": "2", "nome": "nota.wav", "media": "audio/wav", "byte": 1200},
@@ -173,7 +173,7 @@ def test_il_deposito_elenca_e_segna_quelli_gia_letti(c, monkeypatch, pulito):
 
 def test_se_box_non_risponde_il_deposito_non_si_pianta(c, monkeypatch):
     from server import box
-    monkeypatch.setattr(box, "GATEWAY", "http://finto")
+    monkeypatch.setattr(box, "gateway", (lambda v: (lambda: v))("http://finto"))
     def rotto(*a, **k):
         raise RuntimeError("Box non risponde")
     monkeypatch.setattr(box, "da_leggere", rotto)

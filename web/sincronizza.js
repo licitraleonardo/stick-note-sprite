@@ -213,7 +213,11 @@
      sbaglio quella sotto il dito. */
   var POSTI = {bacheche: 0, box: 1, accesso: 2, chiudi: 3};
   var mie = [];
-  function metti(dove, voce) { mie[POSTI[dove]] = voce; rifai(); }
+  /* "dove" viaggia con la voce: l'app raggruppa il menu per mucchietti
+     separati da una riga, e senza sapere di quale faccenda parla una
+     voce puo' solo appenderla in fondo. L'ordine qui resta comunque,
+     per quando dall'altra parte c'e' una versione che non le guarda. */
+  function metti(dove, voce) { voce.chiave = dove; mie[POSTI[dove]] = voce; rifai(); }
   function rifai() {
     window.snVoci = mie.filter(function (v) { return !!v; });
   }
@@ -443,7 +447,7 @@
         /* Scaduto: la voce lo dice e il clic rimanda da Box. Senza, uno
            vedrebbe "Box collegato" e una cartella vuota, e darebbe la
            colpa alla bacheca. */
-        metti("box", {
+        metti("box", {info: "https://www.box.com/",
           voce: scaduto ? P.boxScaduto : (mio ? P.staccaBox : P.collegaBox),
           ck: (mio && !scaduto) ? true : undefined,
           fai: function () {

@@ -37,7 +37,7 @@ class GrafoFinto:
 @pytest.fixture(autouse=True)
 def cartella(tmp_path, monkeypatch):
     monkeypatch.setattr(bacheca, "CARTELLA", tmp_path)
-    monkeypatch.setattr(box, "GATEWAY", "http://sprite.internal/v1/gateway/box/finta")
+    monkeypatch.setattr(box, "gateway", (lambda v: (lambda: v))("http://sprite.internal/v1/gateway/box/finta"))
     monkeypatch.setattr(box, "_prefisso", "2.0/")
     monkeypatch.delenv("TOKEN", raising=False)
     return tmp_path

@@ -23,7 +23,9 @@ ELENCO = {"entries": [
 
 @pytest.fixture(autouse=True)
 def pulito(monkeypatch):
-    monkeypatch.setattr(box, "GATEWAY", GATEWAY)
+    # Il gateway adesso si chiede a ogni giro invece di essere una
+    # costante presa all'avvio: qui gliene diamo uno finto.
+    monkeypatch.setattr(box, "gateway", lambda: GATEWAY)
     monkeypatch.setattr(box, "_prefisso", "2.0/")
     yield
 
@@ -118,7 +120,7 @@ def test_un_errore_vero_resta_un_errore(monkeypatch):
 
 
 def test_senza_connettore_lo_dice_chiaro(monkeypatch):
-    monkeypatch.setattr(box, "GATEWAY", "")
+    monkeypatch.setattr(box, "gateway", (lambda v: (lambda: v))(""))
     with pytest.raises(box.NonCollegato):
         box.apri()
 

@@ -44,7 +44,7 @@ def _dal_deposito(ids, request=None):
     via, suo = _la_sua_via(chi_sei(request)) if request is not None else (None, False)
     if suo and via is None:
         raise RuntimeError("il collegamento con Box e' scaduto: ricollegalo dal menu")
-    if via is None and not box.GATEWAY:
+    if via is None and not box.gateway():
         raise RuntimeError("nessun Box collegato")
     return box.prendi(ids, via=via)
 
@@ -318,7 +318,7 @@ def deposito(request: Request):
         return {"collegato": True, "mio": True, "puoi_collegare": True,
                 "scaduto": True, "errore": "il collegamento con Box e' scaduto",
                 "cartella": "", "file": []}
-    if via is None and not box.GATEWAY:
+    if via is None and not box.gateway():
         return {"collegato": False, "mio": False, "puoi_collegare": bool(utente) and box_mio.acceso(),
                 "cartella": "", "file": []}
     mio = via is not None
@@ -702,7 +702,7 @@ def avvia_giro(corpo: dict = Body(default={})):
 def stato_giro():
     """Com'e' andato l'ultimo giro."""
     return {"in_corso": _giro["in_corso"], "ultimo": _giro["ultimo"],
-            "errore": _giro["errore"], "collegato": bool(box.GATEWAY)}
+            "errore": _giro["errore"], "collegato": bool(box.gateway())}
 
 
 @app.get("/", response_class=HTMLResponse)
