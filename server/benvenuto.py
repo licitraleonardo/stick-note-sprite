@@ -45,9 +45,9 @@ l'app, e' il cartello davanti.
 """
 
 TITOLO = "Stick Note"
-RIGA = "Your board, filled in by your agent."
-COME = ("Drop a file in a Box folder or leave a voice note. It reads them, "
-        "writes the notes, and emails you when one comes due.")
+RIGA = "Your board, managed by your agent."
+COME = ("Work, training or everyday life: hand it your notes, your voice "
+        "memos or a Box folder, and it keeps them in order.")
 GUARDA = "https://licitraleonardo.github.io/stick-note/"
 CODICE = "https://github.com/licitraleonardo/stick-note-sprite"
 
@@ -64,7 +64,8 @@ PAGINA = """<!doctype html>
        background:#F4F2EC;color:#23211C;
        font:16px/1.55 "Segoe UI",system-ui,-apple-system,sans-serif}}
   main{{width:100%;max-width:368px;text-align:center}}
-  .segno{{width:40px;height:40px;margin:0 auto 20px;display:block;
+  .testa{{display:flex;align-items:center;justify-content:center;gap:12px}}
+  .segno{{width:32px;height:32px;flex:none;
          filter:drop-shadow(0 2px 8px rgba(0,0,0,.12))}}
   .carta{{fill:#FFE86B}} .piega{{fill:#E8CE4A}} .riga{{fill:#23211C}}
   h1{{font-size:27px;margin:0;letter-spacing:-.4px;font-weight:650}}
@@ -101,16 +102,18 @@ PAGINA = """<!doctype html>
 </head>
 <body>
 <main>
-  <svg class="segno" viewBox="0 0 256 256" aria-hidden="true">
-    <g transform="rotate(-4 128 128)">
-      <path class="carta" d="M40 36 h176 v134 l-46 46 h-130 z"/>
-      <path class="piega" d="M216 170 h-46 v46 z"/>
-      <rect class="riga" x="68" y="78"  width="120" height="13" rx="6.5"/>
-      <rect class="riga" x="68" y="110" width="150" height="13" rx="6.5" opacity=".5"/>
-      <rect class="riga" x="68" y="142" width="96"  height="13" rx="6.5" opacity=".5"/>
-    </g>
-  </svg>
-  <h1>{titolo}</h1>
+  <div class="testa">
+    <h1>{titolo}</h1>
+    <svg class="segno" viewBox="0 0 256 256" aria-hidden="true">
+      <g transform="rotate(-4 128 128)">
+        <path class="carta" d="M40 36 h176 v134 l-46 46 h-130 z"/>
+        <path class="piega" d="M216 170 h-46 v46 z"/>
+        <rect class="riga" x="68" y="78"  width="120" height="13" rx="6.5"/>
+        <rect class="riga" x="68" y="110" width="150" height="13" rx="6.5" opacity=".5"/>
+        <rect class="riga" x="68" y="142" width="96"  height="13" rx="6.5" opacity=".5"/>
+      </g>
+    </svg>
+  </div>
   <p>{riga}</p>
   <p class="come">{come}</p>
   <a href="/api/entra">Sign in</a>

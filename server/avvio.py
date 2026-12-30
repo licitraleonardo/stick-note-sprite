@@ -244,16 +244,16 @@ def esci(request: Request):
     # provare con un altro account non ci riusciva. Il giro giusto e'
     # questo: prima si chiude la nostra, poi si manda il browser da
     # loro, che chiudono la propria e lo rimandano qui.
-    # Si torna alla schermata di accesso, non alla pagina da cui si era
-    # partiti: uscire e ritrovarsi la bacheca davanti - fosse anche solo
-    # il guscio vuoto - fa pensare di non essere usciti davvero. E chi
-    # esce quasi sempre esce per rientrare con un altro account.
+    # Si torna alla porta. Per un po' si tornava dritti sul modulo di
+    # WorkOS, quando la porta era una pagina muta e passarci in mezzo
+    # era solo un clic in piu'. Adesso che dice cosa fa l'app, ha i due
+    # pulsanti e la via per guardare una bacheca senza iscriversi, e' il
+    # posto giusto dove lasciare chi esce: da li' sceglie lui.
     ws = request.cookies.get(SESSIONE_WS, "")
     dove = ""
     if ws and workos.disponibile():
-        casa = conf.valore("BACHECA_URL", "").rstrip("/")
         try:
-            dove = workos.dove_uscire(ws, casa + "/api/entra" if casa else "")
+            dove = workos.dove_uscire(ws, conf.valore("BACHECA_URL", "").rstrip("/"))
         except workos.ErroreAccesso:
             dove = ""
     r = JSONResponse({"uscito": True, "poi": dove})

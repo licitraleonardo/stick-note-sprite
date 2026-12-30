@@ -698,9 +698,14 @@ def test_il_disegno_della_porta_e_quello_del_file():
         assert pezzo in svg and pezzo in p, pezzo + " non sta in tutti e due"
 
 
-def test_uscendo_si_torna_alla_schermata_di_accesso(monkeypatch):
-    """Non alla pagina di prima: ritrovarsi la bacheca davanti - fosse
-    anche solo il guscio vuoto - fa pensare di non essere usciti."""
+def test_uscendo_si_torna_alla_porta(monkeypatch):
+    """Alla porta, non dritti sul modulo di WorkOS.
+
+    Per un po' si e' tornati li', quando la porta era muta e passarci
+    in mezzo era un clic in piu' verso lo stesso posto. Adesso dice
+    cosa fa l'app, ha i due pulsanti e la bacheca gia' piena da
+    guardare: chi esce ci atterra e sceglie lui.
+    """
     from server import avvio
     monkeypatch.setenv("BACHECA_URL", "https://esempio.it")
     monkeypatch.setenv("WORKOS_API_KEY", "sk_test_finta")
@@ -715,7 +720,7 @@ def test_uscendo_si_torna_alla_schermata_di_accesso(monkeypatch):
     c = TestClient(app)
     c.cookies.set(avvio.SESSIONE_WS, "session_01X")
     c.post("/api/esci")
-    assert visto.get("torna_a") == "https://esempio.it/api/entra"
+    assert visto.get("torna_a") == "https://esempio.it"
 
 
 def test_senza_indirizzo_di_casa_non_si_inventa_un_ritorno(monkeypatch):
