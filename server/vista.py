@@ -36,16 +36,22 @@ COLONNE = 6          # lo schermo largo che vedono quasi tutti
 QUANTI = 14          # oltre, non e' piu' una vista: e' la bacheca
 APERTI = 3           # piu' di tre stick grandi e non guardi piu' nessuno
 
+# L'output strutturato non accetta i vincoli di quantita' - niente
+# maxItems, minItems, minLength, maxLength: l'API risponde 400 e la
+# richiesta non parte nemmeno. Quanti stick e quanto lungo il nome si
+# chiedono a parole nel prompt e si fanno rispettare in componi(), che
+# taglia a QUANTI e accorcia il nome. Era gia' giusto cosi': di quello
+# che torna da un modello non ci si fida comunque.
 SCHEMA = {
     "type": "object",
     "required": ["nome", "stick"],
     "additionalProperties": False,
     "properties": {
-        "nome": {"type": "string", "minLength": 1, "maxLength": 30,
+        "nome": {"type": "string",
                  "description": "come si chiama la vista, 1-3 parole"},
         "stick": {
-            "type": "array", "minItems": 1, "maxItems": QUANTI,
-            "description": "gli stick da mettere, dal piu' importante al meno",
+            "type": "array",
+            "description": "da 4 a 10 stick da mettere, dal piu' importante al meno",
             "items": {
                 "type": "object",
                 "required": ["id", "peso"],

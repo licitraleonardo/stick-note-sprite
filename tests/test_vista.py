@@ -58,6 +58,24 @@ def c():
         yield cliente
 
 
+def test_lo_schema_non_usa_parole_che_l_api_rifiuta():
+    """L'output strutturato risponde 400 su maxItems e compagnia: non e' un
+    vincolo ignorato, e' la richiesta che non parte. Si e' gia' visto in
+    faccia una volta, dal vivo."""
+    vietate = {"maxItems", "minItems", "minLength", "maxLength",
+               "minimum", "maximum", "pattern", "format"}
+
+    def guarda(n, dove="schema"):
+        if isinstance(n, dict):
+            for k, v in n.items():
+                assert k not in vietate, "{} usa {}".format(dove, k)
+                guarda(v, dove + "." + k)
+        elif isinstance(n, list):
+            for x in n:
+                guarda(x, dove)
+    guarda(vista.SCHEMA)
+
+
 # ---- quello che vede il modello ----
 
 def test_il_modello_vede_i_titoli_non_la_bacheca_intera():
