@@ -736,3 +736,17 @@ def test_entrando_davvero_il_marcatore_se_ne_va(c, monkeypatch):
     c.cookies.set(avvio.RITENTO, "1", domain="testserver.local")
     entra_come(c, monkeypatch, "user_marcatore")
     assert not c.cookies.get(avvio.RITENTO)
+
+
+def test_il_foglietto_del_pannello_e_quello_di_casa():
+    """Il pannello di AuthKit vive nella loro console, non nel codice:
+    la copia qui serve a poterlo rimettere, e se il disegno cambia da
+    una parte sola non se ne accorge nessuno finche' non si guarda."""
+    pannello = (RADICE / "sprite" / "pannello-authkit.html").read_text(encoding="utf-8")
+    icona = (RADICE / "web" / "icona.svg").read_text(encoding="utf-8")
+    for pezzo in ("M40 36 h176 v134 l-46 46 h-130 z", "M216 170 h-46 v46 z"):
+        assert pezzo in pannello, "il pannello non ha il foglietto"
+        assert pezzo in icona, "l'icona e' cambiata, il pannello no"
+    for colore in ("#FFE86B", "#E8CE4A", "#C9B23F", "#A89230"):
+        assert colore in (RADICE / "sprite" / "pannello-authkit.css").read_text(
+            encoding="utf-8"), "manca un colore del foglietto: " + colore
