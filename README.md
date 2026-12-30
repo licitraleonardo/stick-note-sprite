@@ -79,6 +79,15 @@ Pinecone    ──connector──┘
 6. You can search the board for "money to pay" and find the note that only says
    "deadline".
 
+**The agent that reads instead of writing.** Everything above makes notes. One
+does the opposite: in the views panel, next to **+ New view**, *Ask the agent*
+takes a sentence - "everything for Thursday's exam" - and sets up a view out of
+the notes you already have. Eight out of ninety, two of them open and large, the
+rest arranged around them, under a name it picks. It can only name notes that
+exist; the sizes and the places are computed on the server, the same way every
+time, so nothing ever lands on top of anything else. If the result is wrong you
+have an ugly view, not damaged data, and the bin is one click away.
+
 **Why you pick, and the agent does not.** It used to read the whole folder on a
 schedule and write the notes by itself. It worked. But a work folder holds files
 you want on your board and files you do not, and an agent that takes all of them

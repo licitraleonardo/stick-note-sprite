@@ -35,7 +35,7 @@ from fastapi.staticfiles import StaticFiles                          # noqa: E40
 
 from . import (agente, avvisi, bacheca, bacheche, box, consumi, copia,  # noqa: E402
                deepgram, box_mio, detta, benvenuto, pinecone, profilo,
-               promemoria, resend, ricerca, sessione, workos)
+               promemoria, resend, ricerca, sessione, vista, workos)
 
 # trascrivi= e' un parametro che crea_app ha sempre avuto, nato per i test:
 # qui ci passiamo Deepgram e il sottomodulo non se ne accorge nemmeno.
@@ -67,7 +67,8 @@ SITO = RADICE / "sito"
 # le rotte che costano soldi: con un indirizzo pubblico, senza token qui
 # chiunque passi di qua puo' far spendere la chiave di qualcun altro
 A_PAGAMENTO = ("/api/onboarding", "/api/ingest", "/api/nota", "/api/giro",
-               "/api/dettatura", "/api/avvisi", "/api/indicizza", "/api/copia")
+               "/api/dettatura", "/api/avvisi", "/api/indicizza", "/api/copia",
+               "/api/vista")
 # Queste non costano niente, quindi non stanno li' sopra, ma raccontano
 # cose di chi ospita: come si chiamano i file nella sua cartella, quanto
 # ha speso oggi. Chi non e' entrato non ha motivo di saperlo - e a chi
@@ -420,6 +421,43 @@ def copia_per_email(request: Request):
         return copia.manda()
     except resend.ErroreEmail as e:
         raise HTTPException(502, "la copia non e' partita: {}".format(e))
+
+
+@app.post("/api/vista")
+async def prepara_vista(request: Request):
+    """L'agente apparecchia una vista con gli stick che hai gia'.
+
+    Gli altri agenti scrivono: leggono un file, una voce, una cartella, e
+    la bacheca cresce. Questo guarda la bacheca che c'e' e decide cosa
+    metterti davanti - "la vista per l'esame di giovedi'" e sceglie otto
+    stick fra novanta, ne tiene due grandi e apparecchia gli altri
+    intorno.
+
+    Non puo' inventare niente: risponde con id che gia' esistono, e uno
+    che non esiste lo buttiamo via noi. Quindi il danno peggiore che puo'
+    fare e' una vista brutta, che si cancella con un clic.
+
+    La spesa la controlla il tetto del giorno. Di prove non ne consuma:
+    sono contate per tipo, e i tipi li tiene il sottomodulo - fargliene
+    consumare una di un altro agente sarebbe peggio che non contarle.
+    """
+    from app import claude
+
+    corpo = await request.json()
+    utente = chi_sei(request)
+    rev, salvataggio = bacheca.leggi(utente, _quale(request, utente))
+    q = app.state.quota
+    if q.spesa_finita():
+        raise HTTPException(429, detail={"rimaste": 0, "motivo": "tetto giornaliero"})
+    try:
+        fatta, costo = vista.prepara(salvataggio, corpo.get("richiesta"), claude.chiedi)
+    except vista.NonSiPuo as e:
+        raise HTTPException(422, str(e))
+    except claude.ErroreModello as e:
+        q.segna_spesa(getattr(e, "costo", 0.0) or 0.0)
+        raise HTTPException(502, "l'agente non ce l'ha fatta: {}".format(e))
+    q.segna_spesa(costo)
+    return {"vista": fatta, "costo": costo, "rev": rev}
 
 
 @app.get("/api/quanto")

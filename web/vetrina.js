@@ -158,7 +158,7 @@
      nel menu. Si fermano al clic, in fase di cattura, prima che l'app
      apra il suo pannello: cosi' non parte nessuna chiamata e non c'e'
      niente da annullare. */
-  var SUOI = "#sumBtn,#notaBtn,#voceBtn,#menu [data-m=\"consumi\"],#menu [data-m=\"onboarding\"]";
+  var SUOI = "#sumBtn,#notaBtn,#voceBtn,#vagBtn,#menu [data-m=\"consumi\"],#menu [data-m=\"onboarding\"]";
   document.addEventListener("click", function (e) {
     var t = e.target;
     if (!t || !t.closest) return;
