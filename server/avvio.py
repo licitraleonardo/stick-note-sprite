@@ -141,6 +141,7 @@ def chi_sei(request):
 
 
 STATO = "stick-note-stato"
+RITENTO = "stick-note-ritento"        # per non ricominciare il giro all'infinito
 STATO_BOX = "stick-note-box"          # lo stesso giro, ma per il consenso di Box
 SESSIONE_WS = "stick-note-ws"         # quale sessione chiudere, uscendo, da WorkOS
 
@@ -173,9 +174,29 @@ def torna(request: Request, code: str = "", state: str = ""):
     Se lo stato non e' quello che avevamo mandato non se ne fa niente:
     sarebbe qualcun altro che prova a farci entrare con il suo accesso.
     """
+    # Lo stato non torna in parecchi casi onesti: una scheda di accesso
+    # rimasta aperta da ieri, il tasto indietro, un indirizzo di ritorno
+    # riaperto dalla cronologia, il cookie scaduto dopo dieci minuti.
+    # Il codice che arriva non lo usiamo lo stesso - sarebbe la porta
+    # aperta a chi ci fa entrare con il suo account - ma mettere in
+    # faccia un errore in JSON e lasciare li' la persona e' il modo
+    # peggiore di dirlo: si ricomincia il giro da capo, e chi guarda
+    # vede solo la schermata di accesso.
+    #
+    # Una volta sola, pero': se anche il secondo giro torna senza stato
+    # il problema non e' la scheda vecchia, ed e' meglio dirlo che
+    # rimbalzare la persona fra noi e WorkOS finche' non si stufa.
     atteso = request.cookies.get(STATO, "")
     if not atteso or not secrets.compare_digest(str(state or ""), atteso):
-        raise HTTPException(400, "accesso non riconosciuto, riprova")
+        if request.cookies.get(RITENTO):
+            r = HTMLResponse(benvenuto.pagina(), status_code=400,
+                             headers={"cache-control": "no-store"})
+            r.delete_cookie(RITENTO, path="/")
+            return r
+        r = RedirectResponse("/api/entra", status_code=302)
+        r.set_cookie(RITENTO, "1", max_age=120, httponly=True, samesite="lax",
+                     secure=_sicuro(request), path="/")
+        return r
     try:
         chi = workos.chi_e(code)
     except workos.ErroreAccesso as e:
@@ -190,6 +211,7 @@ def torna(request: Request, code: str = "", state: str = ""):
         pass                      # il profilo e' comodo, l'accesso e' necessario
     r = RedirectResponse("/", status_code=302)
     r.delete_cookie(STATO, path="/")
+    r.delete_cookie(RITENTO, path="/")
     r.set_cookie(sessione.NOME, sessione.fai(chi["id"]), max_age=sessione.DURATA,
                  httponly=True, samesite="lax", secure=_sicuro(request), path="/")
     # Quale sessione chiudere quando uscira'. Non e' una credenziale -

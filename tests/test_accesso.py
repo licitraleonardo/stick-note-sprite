@@ -71,8 +71,17 @@ def test_lo_stato_viaggia_in_un_cookie_che_il_javascript_non_legge(c, monkeypatc
 # ---------- tornare indietro ----------
 
 def test_senza_stato_non_si_entra(c, monkeypatch):
+    """Il codice non lo usiamo: si ricomincia il giro, e non si entra.
+
+    Prima qui tornava un 400 in JSON. Lo stato manca anche per motivi
+    onesti - una scheda rimasta aperta, il tasto indietro, il cookie
+    scaduto - e in quei casi la persona si trovava davanti un errore
+    senza niente da fare. Adesso riparte da /api/entra. Quello che
+    conta, e che il test guarda, e' che non entri."""
     acceso(monkeypatch)
-    assert c.get("/api/entra/torna?code=x&state=y", follow_redirects=False).status_code == 400
+    r = c.get("/api/entra/torna?code=x&state=y", follow_redirects=False)
+    assert r.status_code == 302 and r.headers["location"] == "/api/entra"
+    assert sessione.NOME not in r.headers.get("set-cookie", "")
 
 
 def test_con_uno_stato_che_non_e_il_nostro_non_si_entra(c, monkeypatch):
@@ -80,7 +89,8 @@ def test_con_uno_stato_che_non_e_il_nostro_non_si_entra(c, monkeypatch):
     acceso(monkeypatch)
     c.get("/api/entra", follow_redirects=False)
     r = c.get("/api/entra/torna?code=x&state=inventato", follow_redirects=False)
-    assert r.status_code == 400
+    assert r.status_code == 302 and r.headers["location"] == "/api/entra"
+    assert sessione.NOME not in r.headers.get("set-cookie", "")
 
 
 def entra_come(c, monkeypatch, chi="user_01"):
@@ -705,3 +715,24 @@ def test_senza_indirizzo_di_casa_non_si_inventa_un_ritorno(monkeypatch):
     c.cookies.set(avvio.SESSIONE_WS, "session_01X")
     c.post("/api/esci")
     assert visto.get("torna_a") == ""
+
+
+def test_al_secondo_giro_storto_si_smette_di_rimbalzare(c, monkeypatch):
+    """Se anche il giro nuovo torna senza stato il problema non e' la
+    scheda vecchia: meglio dirlo che palleggiare la persona a WorkOS."""
+    from server import avvio
+    acceso(monkeypatch)
+    r = c.get("/api/entra/torna?code=x&state=y", follow_redirects=False)
+    assert r.status_code == 302
+    c.cookies.set(avvio.RITENTO, "1")
+    r = c.get("/api/entra/torna?code=x&state=y", follow_redirects=False)
+    assert r.status_code == 400
+    assert "Stick Note" in r.text, "non e' una pagina leggibile"
+
+
+def test_entrando_davvero_il_marcatore_se_ne_va(c, monkeypatch):
+    """Se restasse, il prossimo intoppo non avrebbe il suo secondo giro."""
+    from server import avvio
+    c.cookies.set(avvio.RITENTO, "1", domain="testserver.local")
+    entra_come(c, monkeypatch, "user_marcatore")
+    assert not c.cookies.get(avvio.RITENTO)
