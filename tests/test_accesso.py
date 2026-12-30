@@ -665,3 +665,43 @@ def test_il_disegno_della_porta_e_quello_del_file():
     p = benvenuto.pagina()
     for pezzo in ("M40 36 h176 v134 l-46 46 h-130 z", "M216 170 h-46 v46 z"):
         assert pezzo in svg and pezzo in p, pezzo + " non sta in tutti e due"
+
+
+def test_uscendo_si_torna_alla_schermata_di_accesso(monkeypatch):
+    """Non alla pagina di prima: ritrovarsi la bacheca davanti - fosse
+    anche solo il guscio vuoto - fa pensare di non essere usciti."""
+    from server import avvio
+    monkeypatch.setenv("BACHECA_URL", "https://esempio.it")
+    monkeypatch.setenv("WORKOS_API_KEY", "sk_test_finta")
+    monkeypatch.setenv("WORKOS_CLIENT_ID", "client_finto")
+    visto = {}
+
+    def finta(sessione_id, torna_a=""):
+        visto["torna_a"] = torna_a
+        return "https://api.workos.com/user_management/sessions/logout"
+
+    monkeypatch.setattr(workos, "dove_uscire", finta)
+    c = TestClient(app)
+    c.cookies.set(avvio.SESSIONE_WS, "session_01X")
+    c.post("/api/esci")
+    assert visto.get("torna_a") == "https://esempio.it/api/entra"
+
+
+def test_senza_indirizzo_di_casa_non_si_inventa_un_ritorno(monkeypatch):
+    """Con BACHECA_URL vuota, "/api/entra" da solo non e' un indirizzo:
+    meglio nessun return_to, che WorkOS usa il suo predefinito."""
+    from server import avvio
+    monkeypatch.setenv("BACHECA_URL", "")
+    monkeypatch.setenv("WORKOS_API_KEY", "sk_test_finta")
+    monkeypatch.setenv("WORKOS_CLIENT_ID", "client_finto")
+    visto = {}
+
+    def finta(sessione_id, torna_a=""):
+        visto["torna_a"] = torna_a
+        return "https://api.workos.com/user_management/sessions/logout"
+
+    monkeypatch.setattr(workos, "dove_uscire", finta)
+    c = TestClient(app)
+    c.cookies.set(avvio.SESSIONE_WS, "session_01X")
+    c.post("/api/esci")
+    assert visto.get("torna_a") == ""
