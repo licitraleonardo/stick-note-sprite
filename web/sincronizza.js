@@ -305,7 +305,12 @@
       apri.type = "button"; apri.className = "nm"; apri.textContent = b.nome;
       apri.addEventListener("click", function () { if (b.id !== SPAZIO) vai(b.id); });
       riga.appendChild(apri);
-      if (!b.prima) {
+      /* Anche la prima: il suo nome si cambia come quello delle altre, e
+         buttarla fa salire al suo posto la bacheca che viene dopo. Prima
+         era l'unica senza matita e senza cestino, e non si capiva
+         perche'. L'ultima rimasta il server la rifiuta, e il messaggio
+         dice di chiudere il profilo. */
+      {
         var rin = document.createElement("button");
         rin.type = "button"; rin.className = "x"; rin.textContent = "\u270E";
         rin.title = P.rinomina;

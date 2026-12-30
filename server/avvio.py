@@ -74,7 +74,13 @@ A_PAGAMENTO = ("/api/onboarding", "/api/ingest", "/api/nota", "/api/giro",
 # non puo' caricare niente, l'elenco dei file non serve comunque.
 RISERVATE = ("/api/deposito", "/api/consumi")
 PAGINA = SITO / "index.html"
-VETRINA = SITO / "esempio.html"
+# Le bacheche d'esempio, nell'ordine del menu: la prima risponde anche a
+# /esempio, cosi' il link di sempre continua a funzionare.
+ESEMPI = ["giurista", "sviluppo", "professionista"]
+
+
+def vetrina_file(slug):
+    return SITO / ("esempio-" + slug + ".html")
 SEGNAPOSTO = '<script type="application/json" id="bacheca-server">{"rev":0}</script>'
 
 
@@ -708,20 +714,37 @@ def stato_giro():
 
 @app.get("/esempio", response_class=HTMLResponse)
 def vetrina():
-    """La bacheca d'esempio: si guarda senza entrare.
+    """La prima bacheca d'esempio: si guarda senza entrare.
 
-    Diciannove stick che l'agente ha scritto davvero, leggendo una
-    cartella Box: un PDF di noleggio, un sopralluogo dettato a voce,
-    gli appunti di un avvio di progetto. Niente accesso, niente
-    backend, niente da spendere - i dati stanno dentro la pagina e
-    il resto e' la stessa app di sempre, con i comandi di modifica
-    spenti.
-    Serve alla porta: "guarda una bacheca gia' piena" deve portare
-    a una bacheca che mostra il lavoro dell'agente, non alla demo
-    di giurisprudenza, che e' un'altra cosa e in un'altra lingua."""
-    if not VETRINA.exists():
+    Serve alla porta: "guarda una bacheca gia' piena" deve portare a una
+    bacheca che mostra il lavoro dell'agente, non alla demo di
+    giurisprudenza dell'app, che e' un'altra cosa e in un'altra lingua.
+    """
+    return _vetrina(ESEMPI[0])
+
+
+@app.get("/esempio/{slug}", response_class=HTMLResponse)
+def vetrina_una(slug: str):
+    """Le altre due. Dal menu della bacheca d'esempio si passa fra loro.
+
+    Tre mestieri - giurisprudenza, software, lavoro in proprio - perche'
+    una bacheca sola non dice se lo strumento serve anche a chi fa un
+    altro lavoro. Ognuna ha una vista disposta a mano, con lo stick su
+    cui sta lavorando grande e gli altri piccoli intorno.
+    """
+    if slug not in ESEMPI:
+        raise HTTPException(404, "questo esempio non c'e'")
+    return _vetrina(slug)
+
+
+def _vetrina(slug):
+    """Una pagina d'esempio dal disco. Niente accesso, niente backend,
+    niente da spendere: i dati stanno dentro la pagina, e dell'agente
+    c'e' il pulsante ma non la chiamata."""
+    dove = vetrina_file(slug)
+    if not dove.exists():
         raise HTTPException(404, "l'esempio non e' stato costruito")
-    return HTMLResponse(VETRINA.read_text(encoding="utf-8"),
+    return HTMLResponse(dove.read_text(encoding="utf-8"),
                         headers={"cache-control": "public, max-age=300"})
 
 

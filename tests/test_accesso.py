@@ -21,12 +21,10 @@ def e_la_porta(testo):
     le lingue - quella stringa c'e' sempre. Per un po' il test e'
     passato lo stesso, perche' sito/index.html in locale era una
     build vecchia, fatta prima che quelle voci esistessero: verde
-    senza controllare niente. Il cartello di WorkOS, invece, sta solo
-    nella porta: la riga che ci stava prima ("Your board, managed by
-    your agent.") l'abbiamo tolta, perche' una porta con il nome, il
-    segno e due pulsanti si legge senza leggere.
+    senza controllare niente. La riga della porta, invece, sta solo
+    nella porta.
     """
-    return "Sign-in handled by" in testo
+    return benvenuto.RIGA in testo
 from server.avvio import app                                     # noqa: E402
 
 
@@ -372,7 +370,7 @@ def test_la_pagina_di_accesso_non_spiega_la_schermata():
     # una riga sola, quella che dice cos'e'. (<p> veri: nell'SVG ci sono
     # dei <path> e contarli come paragrafi non vuol dire niente)
     import re as _re
-    assert len(_re.findall(r"<p[ >]", p)) == 0, "la porta non si mette a raccontare"
+    assert len(_re.findall(r"<p[ >]", p)) == 1, "la porta non si mette a raccontare"
     assert len(p) < 4200, "sta diventando una pagina di marketing"
 
 
@@ -839,12 +837,23 @@ def test_se_workos_non_risponde_i_dati_sono_via_lo_stesso(monkeypatch, c):
 
 
 def test_l_esempio_si_guarda_senza_entrare(c):
-    """La vetrina e' aperta a chiunque: e' la prima cosa che vede un giudice."""
-    r = c.get("/esempio")
-    assert r.status_code == 200
-    assert "snEsempio" in r.text, "i dati devono viaggiare dentro la pagina"
-    assert 'data-spazio="esempio:"' in r.text, "spazio dati suo, non quello della bacheca"
-    assert 'data-api=' not in r.text, "l'esempio non chiama il backend e non costa niente"
+    """Le vetrine sono aperte a chiunque: sono la prima cosa che vede un giudice.
+
+    Tre mestieri, tre pagine, tre spazi dati: una bacheca sola non dice
+    se lo strumento serve anche a chi fa un altro lavoro. /esempio e' la
+    prima, cosi' il link di sempre continua a funzionare.
+    """
+    for dove, slug in [("/esempio", "giurista"), ("/esempio/sviluppo", "sviluppo"),
+                       ("/esempio/professionista", "professionista")]:
+        r = c.get(dove)
+        assert r.status_code == 200, dove
+        assert "snEsempio" in r.text, "i dati devono viaggiare dentro la pagina"
+        assert 'data-spazio="es-{}:"'.format(slug) in r.text, "ognuna il suo spazio"
+        # il data-api lo mette vetrina.js, e lo mette finto: i comandi
+        # dell'agente si vedono ma al clic dicono di iscriversi
+        assert 'data-api=' not in r.text, "la pagina non nasce con un backend"
+        assert "snEsempi" in r.text, "dal menu si passa alle altre"
+    assert c.get("/esempio/inventata").status_code == 404
 
 
 def test_la_porta_manda_all_esempio_nostro():

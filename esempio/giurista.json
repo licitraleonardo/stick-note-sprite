@@ -1,0 +1,412 @@
+{
+ "app": "stick-note",
+ "versione": 7,
+ "gruppi": [
+  {
+   "id": "gj1civpro",
+   "name": "Civil Procedure"
+  },
+  {
+   "id": "gj1torts",
+   "name": "Torts"
+  },
+  {
+   "id": "gj1contracts",
+   "name": "Contracts"
+  },
+  {
+   "id": "gj1evidence",
+   "name": "Evidence"
+  },
+  {
+   "id": "gj1admin",
+   "name": "Semester admin"
+  }
+ ],
+ "categorie": [
+  {
+   "id": "uj1civ_rule",
+   "grp": "gj1civpro",
+   "name": "Black letter",
+   "color": "#BFD8FF"
+  },
+  {
+   "id": "uj1civ_ask",
+   "grp": "gj1civpro",
+   "name": "Ask in office hours",
+   "color": "#FFE7A8"
+  },
+  {
+   "id": "uj1tor_el",
+   "grp": "gj1torts",
+   "name": "Elements",
+   "color": "#C9E9C2"
+  },
+  {
+   "id": "uj1tor_hyp",
+   "grp": "gj1torts",
+   "name": "Hypos",
+   "color": "#FFD9BF"
+  },
+  {
+   "id": "uj1con_rule",
+   "grp": "gj1contracts",
+   "name": "Rules",
+   "color": "#BFD8FF"
+  },
+  {
+   "id": "uj1con_exc",
+   "grp": "gj1contracts",
+   "name": "Exceptions",
+   "color": "#E7CDF5"
+  },
+  {
+   "id": "uj1evi_rule",
+   "grp": "gj1evidence",
+   "name": "Rules",
+   "color": "#BFD8FF"
+  },
+  {
+   "id": "uj1evi_ex",
+   "grp": "gj1evidence",
+   "name": "Exam notes",
+   "color": "#FFC4C4"
+  },
+  {
+   "id": "uj1adm_dl",
+   "grp": "gj1admin",
+   "name": "Deadlines",
+   "color": "#FFC4C4"
+  },
+  {
+   "id": "uj1adm_read",
+   "grp": "gj1admin",
+   "name": "Reading",
+   "color": "#D9D9D9"
+  }
+ ],
+ "miei": [
+  {
+   "id": "mj1pjur",
+   "grp": "gj1civpro",
+   "cat": "uj1civ_rule",
+   "k": "Personal jurisdiction",
+   "t": "Minimum contacts, then fairness. Purposeful availment is the hinge.",
+   "secs": [
+    {
+     "type": "text",
+     "title": "Two steps",
+     "body": "1. Contacts with the forum, purposefully made.\n2. Fair play and substantial justice.",
+     "stile": "lista"
+    },
+    {
+     "type": "text",
+     "title": "Watch for",
+     "body": "A single contact can be enough if the claim arises from it."
+    }
+   ]
+  },
+  {
+   "id": "mj1erie",
+   "grp": "gj1civpro",
+   "cat": "uj1civ_rule",
+   "k": "Federal court, state law",
+   "t": "Substance from the state, procedure from the federal rules. The hard part is telling which is which.",
+   "secs": []
+  },
+  {
+   "id": "mj1smj",
+   "grp": "gj1civpro",
+   "cat": "uj1civ_rule",
+   "k": "Subject matter jurisdiction",
+   "t": "Federal question or complete diversity over the amount. It cannot be waived - raise it any time.",
+   "secs": [
+    {
+     "type": "text",
+     "title": "Diversity",
+     "body": "Complete: no plaintiff shares a state with any defendant."
+    }
+   ]
+  },
+  {
+   "id": "mj1join",
+   "grp": "gj1civpro",
+   "cat": "uj1civ_ask",
+   "k": "Permissive joinder, same transaction?",
+   "t": "Two accidents a week apart, same intersection. Same transaction or occurrence, or not? Ask.",
+   "secs": []
+  },
+  {
+   "id": "mj1negl",
+   "grp": "gj1torts",
+   "cat": "uj1tor_el",
+   "k": "Negligence: the four",
+   "t": "Duty, breach, causation, damages. Miss one and there is no claim.",
+   "secs": [
+    {
+     "type": "text",
+     "title": "Each one",
+     "body": "Duty: a standard of care owed.\nBreach: falling below it.\nCausation: actual and proximate.\nDamages: real harm, not just fright.",
+     "stile": "lista"
+    }
+   ]
+  },
+  {
+   "id": "mj1proxc",
+   "grp": "gj1torts",
+   "cat": "uj1tor_el",
+   "k": "Proximate cause",
+   "t": "Foreseeability of the kind of harm, not of its extent. The thin skull rule lives here.",
+   "secs": []
+  },
+  {
+   "id": "mj1reasp",
+   "grp": "gj1torts",
+   "cat": "uj1tor_el",
+   "k": "The reasonable person",
+   "t": "Objective. Physical disabilities count, a bad temper does not. Children get their own standard.",
+   "secs": []
+  },
+  {
+   "id": "mj1hypo1",
+   "grp": "gj1torts",
+   "cat": "uj1tor_hyp",
+   "k": "Hypo: the icy step",
+   "t": "Shop owner salts at 7, it freezes again by 9, customer falls at 10. Breach? Depends on what a reasonable owner does about refreezing.",
+   "secs": []
+  },
+  {
+   "id": "mj1consid",
+   "grp": "gj1contracts",
+   "cat": "uj1con_rule",
+   "k": "Consideration",
+   "t": "A bargained-for exchange. Past consideration is not consideration, and neither is a gift dressed as a deal.",
+   "secs": []
+  },
+  {
+   "id": "mj1sof",
+   "grp": "gj1contracts",
+   "cat": "uj1con_rule",
+   "k": "Statute of frauds",
+   "t": "Land, a year, goods over the threshold, surety, marriage. In writing, signed by the one you are suing.",
+   "secs": [
+    {
+     "type": "text",
+     "title": "The list",
+     "body": "Marriage\nYear\nLand\nExecutor\nGoods over the line\nSurety",
+     "stile": "lista"
+    }
+   ]
+  },
+  {
+   "id": "mj1promis",
+   "grp": "gj1contracts",
+   "cat": "uj1con_exc",
+   "k": "Promissory estoppel",
+   "t": "No consideration, but reliance that was reasonable and foreseeable, and injustice otherwise. The fallback when the bargain fails.",
+   "secs": []
+  },
+  {
+   "id": "mj1parol",
+   "grp": "gj1contracts",
+   "cat": "uj1con_exc",
+   "k": "Parol evidence",
+   "t": "A fully integrated writing shuts out earlier talk. It does not shut out fraud, or a condition precedent.",
+   "secs": []
+  },
+  {
+   "id": "mj1hears",
+   "grp": "gj1evidence",
+   "cat": "uj1evi_rule",
+   "k": "Hearsay",
+   "t": "An out-of-court statement offered for its truth. If it is offered for something else, it is not hearsay at all.",
+   "secs": [
+    {
+     "type": "text",
+     "title": "Not for its truth",
+     "body": "Effect on the listener\nNotice\nVerbal acts\nState of mind",
+     "stile": "lista"
+    }
+   ]
+  },
+  {
+   "id": "mj1excit",
+   "grp": "gj1evidence",
+   "cat": "uj1evi_rule",
+   "k": "Excited utterance",
+   "t": "Startling event, statement made while still under the stress of it. The gap in time is where the fight is.",
+   "secs": []
+  },
+  {
+   "id": "mj1char",
+   "grp": "gj1evidence",
+   "cat": "uj1evi_rule",
+   "k": "Character evidence",
+   "t": "Not to show someone acted in character. Allowed for motive, intent, absence of mistake - and the defendant can open the door.",
+   "secs": []
+  },
+  {
+   "id": "mj1exam",
+   "grp": "gj1evidence",
+   "cat": "uj1evi_ex",
+   "k": "Exam pass: the order",
+   "t": "Relevance, then hearsay, then character, then privilege. Going in order is worth more than knowing one rule well.",
+   "secs": [
+    {
+     "type": "text",
+     "title": "On the page",
+     "body": "Say the rule. Apply it to these facts. Say what the other side argues. Pick one.",
+     "stile": "lista"
+    },
+    {
+     "type": "text",
+     "title": "Timing",
+     "body": "Fifteen minutes an essay. Leave the last five to write the conclusion you already decided."
+    }
+   ]
+  },
+  {
+   "id": "mj1memo",
+   "grp": "gj1admin",
+   "cat": "uj1adm_dl",
+   "k": "Legal writing memo",
+   "t": "Draft to the writing centre by Thursday, final the week after. The draft is the part that gets graded in the end.",
+   "secs": []
+  },
+  {
+   "id": "mj1outl",
+   "grp": "gj1admin",
+   "cat": "uj1adm_dl",
+   "k": "Outlines done by reading week",
+   "t": "One per course, built from the syllabus and not from the casebook. The casebook is for the gaps.",
+   "secs": []
+  },
+  {
+   "id": "mj1read",
+   "grp": "gj1admin",
+   "cat": "uj1adm_read",
+   "k": "Reading this week",
+   "t": "Civ pro to the end of joinder, torts the duty chapter, contracts the parol evidence cases.",
+   "secs": []
+  },
+  {
+   "id": "mj1office",
+   "grp": "gj1admin",
+   "cat": "uj1adm_read",
+   "k": "Office hours",
+   "t": "Tuesday afternoon for civ pro, Friday morning for torts. Bring the joinder question written down.",
+   "secs": []
+  }
+ ],
+ "immagini": {},
+ "viste": [
+  {
+   "id": "vj1all",
+   "name": "Everything",
+   "sel": "gj1civpro,gj1torts,gj1contracts,gj1evidence,gj1admin",
+   "lay": {
+    "manual": false,
+    "order": [],
+    "size": {},
+    "open": []
+   },
+   "flt": {
+    "g": [],
+    "c": [],
+    "s": []
+   }
+  },
+  {
+   "id": "vj1exam",
+   "name": "Exam week",
+   "sel": "gj1evidence,gj1torts",
+   "lay": {
+    "manual": true,
+    "order": [
+     "mj1exam",
+     "mj1negl",
+     "mj1hears",
+     "mj1excit",
+     "mj1char",
+     "mj1proxc",
+     "mj1reasp",
+     "mj1hypo1"
+    ],
+    "size": {
+     "mj1exam": {
+      "w": 0.5,
+      "h": 420
+     },
+     "mj1negl": {
+      "w": 0.33,
+      "h": 300
+     }
+    },
+    "open": [
+     "mj1exam",
+     "mj1negl"
+    ],
+    "pos": {
+     "mj1exam": {
+      "c": 0,
+      "r": 0
+     },
+     "mj1negl": {
+      "c": 3,
+      "r": 0
+     },
+     "mj1hears": {
+      "c": 5,
+      "r": 0
+     },
+     "mj1excit": {
+      "c": 5,
+      "r": 20
+     },
+     "mj1char": {
+      "c": 3,
+      "r": 50
+     },
+     "mj1proxc": {
+      "c": 4,
+      "r": 50
+     },
+     "mj1reasp": {
+      "c": 5,
+      "r": 50
+     },
+     "mj1hypo1": {
+      "c": 0,
+      "r": 70
+     }
+    },
+    "ord": "mio",
+    "pin": [
+     "mj1exam"
+    ]
+   },
+   "flt": {
+    "g": [],
+    "c": [],
+    "s": []
+   }
+  },
+  {
+   "id": "vj1due",
+   "name": "Due soon",
+   "sel": "gj1admin,gj1contracts",
+   "lay": {
+    "manual": false,
+    "order": [],
+    "size": {},
+    "open": []
+   },
+   "flt": {
+    "g": [],
+    "c": [],
+    "s": []
+   }
+  }
+ ],
+ "vista": "vj1exam"
+}

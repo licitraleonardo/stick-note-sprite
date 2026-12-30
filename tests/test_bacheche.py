@@ -103,7 +103,42 @@ def test_buttarne_una_porta_via_i_suoi_file_e_non_gli_altri(pulito):
     assert len(bacheche.elenco("user_x")) == 1
 
 
-def test_la_prima_non_si_butta(pulito):
+def test_la_prima_si_rinomina_come_le_altre(pulito):
+    """Prima non si poteva: "si chiama come l'account". Da fuori era un
+    difetto - una bacheca che non si puo' chiamare come vuoi."""
+    bacheche.rinomina("user_x", "", "  Studio   legale ")
+    e = bacheche.elenco("user_x")
+    assert e[0]["nome"] == "Studio legale" and e[0]["prima"] is True
+    with pytest.raises(ValueError):
+        bacheche.rinomina("user_x", "", "   ")
+
+
+def test_la_prima_si_butta_e_sale_quella_dopo(pulito):
+    """Il suo posto nel percorso resta - e' quello di sempre - ma dentro
+    ci va la bacheca che viene dopo. Chi guarda vede sparire quella che
+    voleva buttare, e le altre sono tutte li'."""
+    bacheca.scrivi(una_bacheca("La prima"), utente="user_x")
+    bacheche.rinomina("user_x", "", "La prima")
+    due = bacheche.aggiungi("user_x", "La seconda")
+    tre = bacheche.aggiungi("user_x", "La terza")
+    bacheca.scrivi(una_bacheca("Contenuto due"), utente="user_x", spazio=due["id"])
+    bacheca.scrivi(una_bacheca("Contenuto tre"), utente="user_x", spazio=tre["id"])
+
+    bacheche.togli("user_x", "")
+
+    e = bacheche.elenco("user_x")
+    assert [x["nome"] for x in e] == ["La seconda", "La terza"], "la prima e' sparita"
+    assert e[0]["id"] == "" and e[1]["id"] == tre["id"]
+    assert bacheca.leggi("user_x")[1]["miei"][0]["k"] == "Contenuto due", \
+        "al posto di sempre adesso c'e' quella che e' salita"
+    assert not bacheca.cartella_di("user_x", due["id"]).exists(), "e la sua cartella non c'e' piu'"
+    assert bacheca.leggi("user_x", tre["id"])[1]["miei"][0]["k"] == "Contenuto tre", \
+        "la terza non l'ha toccata nessuno"
+
+
+def test_l_ultima_bacheca_non_si_butta(pulito):
+    """Una sola che si butta lascia un account senza niente: quello si
+    chiama chiudere il profilo, ed e' un altro pulsante."""
     with pytest.raises(ValueError):
         bacheche.togli("user_x", "")
 

@@ -7,10 +7,18 @@ search the board by meaning instead of by spelling.
 
 Built for **Hack-mas 2026** (26 December – 1 January).
 
-**See it without signing up:** <https://bacheca-b3jwt.sprites.app/esempio> — nineteen
-sticky notes the agent wrote on its own from a Box folder: a rental PDF, a site
-walk dictated into a phone, the notes from a project kickoff. Read-only, no
-account, nothing to spend.
+**See it without signing up** — three boards, three jobs, no account and nothing
+to spend:
+
+- <https://bacheca-b3jwt.sprites.app/esempio> — a US law student in exam week
+- <https://bacheca-b3jwt.sprites.app/esempio/sviluppo> — a developer mid-release
+- <https://bacheca-b3jwt.sprites.app/esempio/professionista> — someone working for
+  themselves
+
+Each one opens on a hand-arranged view: the note you are working on large and
+open, the rest small around it. Everything that works without a server works
+there - write a note, change it, drag it, make a view. The agent does not: that
+part runs on your own board, and the button says so.
 
 ## What is new here, and what is not
 

@@ -19,6 +19,7 @@ avuto per sapere dov'e' il backend.
 
 import argparse
 import html as _html
+import json
 import os
 import sys
 from pathlib import Path
@@ -27,9 +28,17 @@ RADICE = Path(__file__).resolve().parent
 SORGENTE = RADICE / "bacheca" / "dist" / "stick-note.html"
 SINCRONIZZA = RADICE / "web" / "sincronizza.js"
 VETRINA = RADICE / "web" / "vetrina.js"
-ESEMPIO = RADICE / "esempio" / "bacheca-esempio.json"
+ESEMPI_QUI = RADICE / "esempio"
 FUORI = RADICE / "sito" / "index.html"
-FUORI_ESEMPIO = RADICE / "sito" / "esempio.html"
+
+# Le bacheche d'esempio, nell'ordine in cui compaiono nel menu. Tre
+# mestieri diversi: una sola non dice se lo strumento serve anche a chi
+# fa un altro lavoro. La prima e' quella che risponde a /esempio.
+ESEMPI = [
+    ("giurista", "Law student"),
+    ("sviluppo", "Developer"),
+    ("professionista", "Freelance"),
+]
 
 SEGNAPOSTO = '<script type="application/json" id="bacheca-server">{"rev":0}</script>'
 
@@ -86,41 +95,57 @@ def costruisci(api=None, cerca="/api/cerca"):
     return FUORI
 
 
-def costruisci_esempio():
-    """La bacheca d'esempio: stessa app, dati congelati, sola lettura.
+def costruisci_esempio(slug, nome):
+    """Una bacheca d'esempio: stessa app, dati congelati, spazio suo.
 
     Gira con lo stesso trucco della sincronizzazione - uno script prima
     dell'IIFE - ma al posto del backend ci mette un salvataggio dentro
-    la pagina, e in uno spazio dati suo (data-spazio="esempio"), cosi'
-    chi la guarda dopo essere entrato nella sua bacheca non se la
-    ritrova mescolata.
-    Niente data-api: l'esempio non chiama niente e non costa niente,
-    nemmeno se qualcuno lo lascia aperto una settimana.
+    la pagina, e in uno spazio dati suo (data-spazio="es-<slug>:"),
+    cosi' le tre non si mescolano fra loro ne' con la bacheca di chi
+    e' entrato.
+
+    Niente data-api qui: lo mette vetrina.js, e lo mette finto. I
+    comandi dell'agente devono comparire - se no non c'e' niente da
+    premere e niente da spiegare - ma non devono partire.
     """
     if not SORGENTE.exists():
         raise SystemExit("manca {}: costruisci prima il sottomodulo".format(SORGENTE))
-    if not ESEMPIO.exists():
-        raise SystemExit("manca {}".format(ESEMPIO))
+    dati_qui = ESEMPI_QUI / (slug + ".json")
+    if not dati_qui.exists():
+        raise SystemExit("manca {}".format(dati_qui))
     pagina = SORGENTE.read_text(encoding="utf-8")
     js = VETRINA.read_text(encoding="utf-8")
-    dati = ESEMPIO.read_text(encoding="utf-8")
+    dati = dati_qui.read_text(encoding="utf-8")
 
     testa = pagina.index("<html")
     fine = pagina.index(">", testa)
-    pagina = pagina[:fine] + ' data-spazio="esempio:"' + pagina[fine:]
+    pagina = (pagina[:fine]
+              + ' data-spazio="es-{}:" data-esempio="{}"'.format(slug, slug)
+              + pagina[fine:])
+
+    # dove sta ognuna delle altre: il menu ci porta con un link normale
+    elenco = json.dumps([{"slug": s, "nome": n, "dove": "/esempio/" + s}
+                         for s, n in ESEMPI], ensure_ascii=False)
 
     # </script> dentro i dati spezzerebbe il blocco: non c'e' modo di
     # sfuggirlo dentro un <script>, quindi si taglia la sequenza in due.
     dati = dati.replace("</", "<\\/")
     taglio = pagina.index("</script>") + len("</script>")
     pagina = (pagina[:taglio]
-              + '\n<script>window.snEsempio = ' + dati + ';</script>\n'
+              + '\n<script>window.snEsempio = ' + dati + ';'
+              + 'window.snEsempi = ' + elenco + ';</script>\n'
               + "<script>\n" + js + "\n</script>"
               + pagina[taglio:])
 
-    FUORI_ESEMPIO.parent.mkdir(parents=True, exist_ok=True)
-    FUORI_ESEMPIO.write_text(pagina, encoding="utf-8")
-    return FUORI_ESEMPIO
+    dove = RADICE / "sito" / ("esempio-" + slug + ".html")
+    dove.parent.mkdir(parents=True, exist_ok=True)
+    dove.write_text(pagina, encoding="utf-8")
+    return dove
+
+
+def costruisci_esempi():
+    """Tutte e tre, e torna i file scritti."""
+    return [costruisci_esempio(slug, nome) for slug, nome in ESEMPI]
 
 
 def main():
@@ -133,9 +158,9 @@ def main():
     a = p.parse_args()
     api = api_di_casa() if a.api is None else a.api
     fuori = costruisci(api, a.cerca)
-    vetrina = costruisci_esempio()
-    print("scritto {} ({:.0f} kB), sola lettura".format(
-        vetrina, vetrina.stat().st_size / 1024))
+    for vetrina in costruisci_esempi():
+        print("scritto {} ({:.0f} kB), esempio".format(
+            vetrina, vetrina.stat().st_size / 1024))
     print("scritto {} ({:.0f} kB){}".format(
         fuori, fuori.stat().st_size / 1024,
         ", API " + api if api else ", senza backend")

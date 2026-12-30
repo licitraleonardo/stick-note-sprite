@@ -45,10 +45,11 @@ l'app, e' il cartello davanti.
 """
 
 TITOLO = "Stick Note"
-# Qui c'era "Your board, managed by your agent.", e prima ancora due righe
-# che raccontavano a cosa serve la bacheca. Via tutte e due: chi arriva qui
-# arriva da un link e sa gia' dove sta andando, e una porta con il nome, il
-# segno e due pulsanti si legge senza leggere.
+# Una riga sola, e dice cos'e'. Le due che raccontavano a cosa serve una
+# bacheca ("lavoro, studio o vita di tutti i giorni...") sono via: quelle
+# erano una didascalia. Questa no, e' la frase che chi arriva da un post o
+# da una pagina di gara legge prima di decidere se entrare.
+RIGA = "Your board, managed by your agent."
 GUARDA = "/esempio"   # la bacheca che ha riempito l'agente, non la demo vecchia
 CODICE = "https://github.com/licitraleonardo/stick-note-sprite"
 
@@ -116,6 +117,7 @@ PAGINA = """<!doctype html>
       </g>
     </svg>
   </div>
+  <p>{riga}</p>
   <a href="/api/entra">Sign in</a>
   <a class="nuovo" href="/api/entra?nuovo=1">Create an account</a>
   <div class="chi">Sign-in handled by <a class="chiaro"
@@ -133,4 +135,5 @@ PAGINA = """<!doctype html>
 
 
 def pagina():
-    return PAGINA.format(titolo=TITOLO, guarda=GUARDA, codice=CODICE)
+    return PAGINA.format(titolo=TITOLO, riga=RIGA,
+                         guarda=GUARDA, codice=CODICE)

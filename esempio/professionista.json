@@ -1,0 +1,347 @@
+{
+ "app": "stick-note",
+ "versione": 7,
+ "gruppi": [
+  {
+   "id": "gf1jobs",
+   "name": "Work in progress"
+  },
+  {
+   "id": "gf1money",
+   "name": "Money"
+  },
+  {
+   "id": "gf1admin",
+   "name": "Paperwork"
+  },
+  {
+   "id": "gf1templates",
+   "name": "Reusable"
+  },
+  {
+   "id": "gf1leads",
+   "name": "Enquiries"
+  }
+ ],
+ "categorie": [
+  {
+   "id": "uf1job_do",
+   "grp": "gf1jobs",
+   "name": "Doing",
+   "color": "#C9E9C2"
+  },
+  {
+   "id": "uf1job_wait",
+   "grp": "gf1jobs",
+   "name": "Waiting on them",
+   "color": "#FFE7A8"
+  },
+  {
+   "id": "uf1mon_sent",
+   "grp": "gf1money",
+   "name": "Sent",
+   "color": "#BFD8FF"
+  },
+  {
+   "id": "uf1mon_chase",
+   "grp": "gf1money",
+   "name": "Chase",
+   "color": "#FFC4C4"
+  },
+  {
+   "id": "uf1adm_dl",
+   "grp": "gf1admin",
+   "name": "Deadlines",
+   "color": "#FFC4C4"
+  },
+  {
+   "id": "uf1adm_year",
+   "grp": "gf1admin",
+   "name": "Yearly",
+   "color": "#D9D9D9"
+  },
+  {
+   "id": "uf1tem_txt",
+   "grp": "gf1templates",
+   "name": "Text I reuse",
+   "color": "#E7CDF5"
+  },
+  {
+   "id": "uf1lea_ans",
+   "grp": "gf1leads",
+   "name": "To answer",
+   "color": "#FFD9BF"
+  }
+ ],
+ "miei": [
+  {
+   "id": "mf1quote",
+   "grp": "gf1jobs",
+   "cat": "uf1job_do",
+   "k": "Quote for the shop refit",
+   "t": "Three rooms, two weeks of work, materials on them. Send it before Friday or they go to someone else.",
+   "secs": [
+    {
+     "type": "text",
+     "title": "Lines",
+     "body": "Survey and drawings: a day.\nThe work itself: eight days.\nMaking good and cleaning: a day.\nTheir materials, my tools.",
+     "stile": "lista"
+    },
+    {
+     "type": "text",
+     "title": "Terms",
+     "body": "A third up front, a third at the halfway point, the rest on handover. Thirty days to pay."
+    },
+    {
+     "type": "text",
+     "title": "What is not in it",
+     "body": "Anything behind the walls. If it is rotten, it is a new quote."
+    }
+   ]
+  },
+  {
+   "id": "mf1onsite",
+   "grp": "gf1jobs",
+   "cat": "uf1job_do",
+   "k": "On site Tuesday and Wednesday",
+   "t": "Two days, no calls. Take the measurements for the next quote while there.",
+   "secs": []
+  },
+  {
+   "id": "mf1wait1",
+   "grp": "gf1jobs",
+   "cat": "uf1job_wait",
+   "k": "Waiting on the floor plan",
+   "t": "Asked twice. One more reminder, then the start date moves and I say so in writing.",
+   "secs": []
+  },
+  {
+   "id": "mf1wait2",
+   "grp": "gf1jobs",
+   "cat": "uf1job_wait",
+   "k": "Waiting on the deposit",
+   "t": "Nothing starts before it lands. Said once, kindly, in the quote.",
+   "secs": []
+  },
+  {
+   "id": "mf1inv1",
+   "grp": "gf1money",
+   "cat": "uf1mon_sent",
+   "k": "Invoice sent, 30 days",
+   "t": "Goes overdue in the middle of next month. Diary it the day it does, not the week after.",
+   "secs": []
+  },
+  {
+   "id": "mf1chase",
+   "grp": "gf1money",
+   "cat": "uf1mon_chase",
+   "k": "Overdue by three weeks",
+   "t": "Second reminder sent. The third one says interest and a stop on new work, and it has to be true.",
+   "secs": [
+    {
+     "type": "text",
+     "title": "The line",
+     "body": "A short message, the invoice number, the date it was due, and what happens next. No apology."
+    }
+   ]
+  },
+  {
+   "id": "mf1vat",
+   "grp": "gf1money",
+   "cat": "uf1mon_sent",
+   "k": "Put the tax aside the same day",
+   "t": "A share of every payment into the other account, the day it arrives. The quarter stops being a surprise.",
+   "secs": []
+  },
+  {
+   "id": "mf1rate",
+   "grp": "gf1money",
+   "cat": "uf1mon_sent",
+   "k": "The day rate, and when it changes",
+   "t": "Written down so I stop recalculating it in my head. Review it in January, not in the middle of a job.",
+   "secs": []
+  },
+  {
+   "id": "mf1dl1",
+   "grp": "gf1admin",
+   "cat": "uf1adm_dl",
+   "k": "Quarterly return",
+   "t": "Due the end of next month. The numbers come from the account, not from memory.",
+   "secs": []
+  },
+  {
+   "id": "mf1dl2",
+   "grp": "gf1admin",
+   "cat": "uf1adm_dl",
+   "k": "Insurance renewal",
+   "t": "Renews automatically. Check the cover still matches the work I actually do now.",
+   "secs": []
+  },
+  {
+   "id": "mf1year",
+   "grp": "gf1admin",
+   "cat": "uf1adm_year",
+   "k": "Yearly, in one place",
+   "t": "The annual return, the insurance, the two certificates that expire. Same month every year.",
+   "secs": [
+    {
+     "type": "text",
+     "title": "Order",
+     "body": "Certificates first: without them the insurance questions change.",
+     "stile": "lista"
+    }
+   ]
+  },
+  {
+   "id": "mf1tem1",
+   "grp": "gf1templates",
+   "cat": "uf1tem_txt",
+   "k": "The quote email",
+   "t": "Three lines: what is in it, what is not, and when it expires. Fourteen days, or prices move.",
+   "secs": []
+  },
+  {
+   "id": "mf1tem2",
+   "grp": "gf1templates",
+   "cat": "uf1tem_txt",
+   "k": "The no, politely",
+   "t": "Not for me, here is why in one line, and here is someone it might suit. Keeps the next enquiry coming.",
+   "secs": []
+  },
+  {
+   "id": "mf1tem3",
+   "grp": "gf1templates",
+   "cat": "uf1tem_txt",
+   "k": "Handover note",
+   "t": "What was done, what to watch in the first month, who to call. One page, left on the table.",
+   "secs": []
+  },
+  {
+   "id": "mf1lead1",
+   "grp": "gf1leads",
+   "cat": "uf1lea_ans",
+   "k": "Enquiry from the second floor job",
+   "t": "Sounds small and urgent, which usually means neither. Ask for photos before quoting.",
+   "secs": []
+  },
+  {
+   "id": "mf1lead2",
+   "grp": "gf1leads",
+   "cat": "uf1lea_ans",
+   "k": "Repeat client, bigger job",
+   "t": "Worth saying yes to. Needs the month after next, which means the quote has to say so.",
+   "secs": []
+  }
+ ],
+ "immagini": {},
+ "viste": [
+  {
+   "id": "vf1all",
+   "name": "Everything",
+   "sel": "gf1jobs,gf1money,gf1admin,gf1templates,gf1leads",
+   "lay": {
+    "manual": false,
+    "order": [],
+    "size": {},
+    "open": []
+   },
+   "flt": {
+    "g": [],
+    "c": [],
+    "s": []
+   }
+  },
+  {
+   "id": "vf1week",
+   "name": "This week",
+   "sel": "gf1jobs,gf1money,gf1admin",
+   "lay": {
+    "manual": true,
+    "order": [
+     "mf1quote",
+     "mf1chase",
+     "mf1dl1",
+     "mf1dl2",
+     "mf1wait1",
+     "mf1wait2",
+     "mf1onsite",
+     "mf1inv1",
+     "mf1vat"
+    ],
+    "size": {
+     "mf1quote": {
+      "w": 0.5,
+      "h": 500
+     }
+    },
+    "open": [
+     "mf1quote"
+    ],
+    "pos": {
+     "mf1quote": {
+      "c": 0,
+      "r": 0
+     },
+     "mf1chase": {
+      "c": 3,
+      "r": 0
+     },
+     "mf1dl1": {
+      "c": 4,
+      "r": 0
+     },
+     "mf1dl2": {
+      "c": 5,
+      "r": 0
+     },
+     "mf1wait1": {
+      "c": 3,
+      "r": 20
+     },
+     "mf1wait2": {
+      "c": 4,
+      "r": 20
+     },
+     "mf1onsite": {
+      "c": 5,
+      "r": 20
+     },
+     "mf1inv1": {
+      "c": 3,
+      "r": 40
+     },
+     "mf1vat": {
+      "c": 4,
+      "r": 40
+     }
+    },
+    "ord": "mio",
+    "pin": [
+     "mf1quote"
+    ]
+   },
+   "flt": {
+    "g": [],
+    "c": [],
+    "s": []
+   }
+  },
+  {
+   "id": "vf1reuse",
+   "name": "Reusable",
+   "sel": "gf1templates,gf1leads",
+   "lay": {
+    "manual": false,
+    "order": [],
+    "size": {},
+    "open": []
+   },
+   "flt": {
+    "g": [],
+    "c": [],
+    "s": []
+   }
+  }
+ ],
+ "vista": "vf1week"
+}

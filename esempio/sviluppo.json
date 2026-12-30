@@ -1,0 +1,348 @@
+{
+ "app": "stick-note",
+ "versione": 7,
+ "gruppi": [
+  {
+   "id": "gd1release",
+   "name": "This release"
+  },
+  {
+   "id": "gd1bugs",
+   "name": "Bugs"
+  },
+  {
+   "id": "gd1arch",
+   "name": "Decisions"
+  },
+  {
+   "id": "gd1debt",
+   "name": "Debt we chose"
+  },
+  {
+   "id": "gd1learn",
+   "name": "Things I learned"
+  }
+ ],
+ "categorie": [
+  {
+   "id": "ud1rel_ck",
+   "grp": "gd1release",
+   "name": "Checklist",
+   "color": "#C9E9C2"
+  },
+  {
+   "id": "ud1rel_num",
+   "grp": "gd1release",
+   "name": "Numbers to watch",
+   "color": "#BFD8FF"
+  },
+  {
+   "id": "ud1bug_open",
+   "grp": "gd1bugs",
+   "name": "Open",
+   "color": "#FFC4C4"
+  },
+  {
+   "id": "ud1bug_nr",
+   "grp": "gd1bugs",
+   "name": "Cannot reproduce",
+   "color": "#D9D9D9"
+  },
+  {
+   "id": "ud1arc_yes",
+   "grp": "gd1arch",
+   "name": "Decided",
+   "color": "#E7CDF5"
+  },
+  {
+   "id": "ud1arc_open",
+   "grp": "gd1arch",
+   "name": "Still open",
+   "color": "#FFE7A8"
+  },
+  {
+   "id": "ud1deb_ok",
+   "grp": "gd1debt",
+   "name": "On purpose",
+   "color": "#FFD9BF"
+  },
+  {
+   "id": "ud1imp_note",
+   "grp": "gd1learn",
+   "name": "Notes",
+   "color": "#BFD8FF"
+  }
+ ],
+ "miei": [
+  {
+   "id": "md1ship",
+   "grp": "gd1release",
+   "cat": "ud1rel_ck",
+   "k": "Shipping checklist",
+   "t": "The order matters: migration first and reversible, then the code, then the flag.",
+   "secs": [
+    {
+     "type": "text",
+     "title": "In order",
+     "body": "1. Migration, additive only.\n2. Deploy the code that reads both shapes.\n3. Turn the flag on for a tenth of traffic.\n4. Watch the error rate for ten minutes.\n5. All of it, or roll the flag back.",
+     "stile": "lista"
+    },
+    {
+     "type": "text",
+     "title": "Rollback",
+     "body": "The flag, not the deploy. The deploy is safe because the code reads both shapes."
+    }
+   ]
+  },
+  {
+   "id": "md1numbers",
+   "grp": "gd1release",
+   "cat": "ud1rel_num",
+   "k": "What to watch",
+   "t": "Error rate, p95 on the two endpoints that changed, and the queue depth. Everything else can wait until tomorrow.",
+   "secs": [
+    {
+     "type": "text",
+     "title": "Thresholds",
+     "body": "Errors above a tenth of a percent: stop.\np95 over 400 ms on the write path: stop.\nQueue growing for five minutes straight: stop.",
+     "stile": "lista"
+    }
+   ]
+  },
+  {
+   "id": "md1flag",
+   "grp": "gd1release",
+   "cat": "ud1rel_ck",
+   "k": "The flag outlives the release",
+   "t": "Delete it in the next cycle, with a note of the date. A flag nobody removes becomes a branch nobody tests.",
+   "secs": []
+  },
+  {
+   "id": "md1notes",
+   "grp": "gd1release",
+   "cat": "ud1rel_ck",
+   "k": "Release notes",
+   "t": "Two lines for the users, one for us: what changed, what to do if it looks wrong.",
+   "secs": []
+  },
+  {
+   "id": "md1race",
+   "grp": "gd1bugs",
+   "cat": "ud1bug_open",
+   "k": "Double write on retry",
+   "t": "The client retries and the handler is not idempotent, so a slow network makes two rows.",
+   "secs": [
+    {
+     "type": "text",
+     "title": "Fix",
+     "body": "An idempotency key from the client, kept for a day."
+    },
+    {
+     "type": "text",
+     "title": "Until then",
+     "body": "A unique index on the natural key: it turns a duplicate into an error we can see."
+    }
+   ]
+  },
+  {
+   "id": "md1leak",
+   "grp": "gd1bugs",
+   "cat": "ud1bug_open",
+   "k": "Memory climbs over a week",
+   "t": "Flat for a day, then up. Something holds a reference per request - probably the cache without a bound.",
+   "secs": []
+  },
+  {
+   "id": "md1nr",
+   "grp": "gd1bugs",
+   "cat": "ud1bug_nr",
+   "k": "Timeout nobody can reproduce",
+   "t": "Three reports, all on the same old client version, none reproducible here. Waiting for one with the request id.",
+   "secs": []
+  },
+  {
+   "id": "md1queue",
+   "grp": "gd1arch",
+   "cat": "ud1arc_yes",
+   "k": "A queue, not a cron",
+   "t": "The job needs to survive a restart and run once. A cron re-runs on overlap, a queue does not.",
+   "secs": [
+    {
+     "type": "text",
+     "title": "Why",
+     "body": "Retries with a dead letter beat a cron that silently skipped a night."
+    }
+   ]
+  },
+  {
+   "id": "md1state",
+   "grp": "gd1arch",
+   "cat": "ud1arc_yes",
+   "k": "State on disk, not in memory",
+   "t": "The process restarts whenever the platform wants. Anything in memory is a bug that waits for a bad day.",
+   "secs": []
+  },
+  {
+   "id": "md1open",
+   "grp": "gd1arch",
+   "cat": "ud1arc_open",
+   "k": "One service or two?",
+   "t": "Splitting the reader from the writer buys a cheap scale-out and costs a deploy to keep in step. Not yet.",
+   "secs": []
+  },
+  {
+   "id": "md1debt1",
+   "grp": "gd1debt",
+   "cat": "ud1deb_ok",
+   "k": "No pagination on the admin list",
+   "t": "Fine while there are a few hundred rows. The day it is slow, that is the signal, not a surprise.",
+   "secs": []
+  },
+  {
+   "id": "md1debt2",
+   "grp": "gd1debt",
+   "cat": "ud1deb_ok",
+   "k": "Tests hit the real database",
+   "t": "Slower, but they catch the migrations. Keep it until the suite goes over two minutes.",
+   "secs": []
+  },
+  {
+   "id": "md1learn1",
+   "grp": "gd1learn",
+   "cat": "ud1imp_note",
+   "k": "Reversible beats careful",
+   "t": "The additive migration shipped on a Friday and nobody held their breath. The careful one did not ship at all.",
+   "secs": []
+  },
+  {
+   "id": "md1learn2",
+   "grp": "gd1learn",
+   "cat": "ud1imp_note",
+   "k": "The log that says what, not that",
+   "t": "\"Saving\" tells me nothing at three in the morning. The id, the shape, the branch taken - that tells me where to look.",
+   "secs": []
+  },
+  {
+   "id": "md1learn3",
+   "grp": "gd1learn",
+   "cat": "ud1imp_note",
+   "k": "Read the thing before mocking it",
+   "t": "Two days on a mocked client that behaved nothing like the real one. The real one answered in twenty minutes.",
+   "secs": []
+  },
+  {
+   "id": "md1learn4",
+   "grp": "gd1learn",
+   "cat": "ud1imp_note",
+   "k": "A green test that checks nothing",
+   "t": "It looked for a string that is always in the page. It passed for weeks and covered nothing.",
+   "secs": []
+  }
+ ],
+ "immagini": {},
+ "viste": [
+  {
+   "id": "vd1all",
+   "name": "Everything",
+   "sel": "gd1release,gd1bugs,gd1arch,gd1debt,gd1learn",
+   "lay": {
+    "manual": false,
+    "order": [],
+    "size": {},
+    "open": []
+   },
+   "flt": {
+    "g": [],
+    "c": [],
+    "s": []
+   }
+  },
+  {
+   "id": "vd1ship",
+   "name": "Shipping today",
+   "sel": "gd1release,gd1bugs",
+   "lay": {
+    "manual": true,
+    "order": [
+     "md1ship",
+     "md1numbers",
+     "md1race",
+     "md1flag",
+     "md1leak",
+     "md1notes",
+     "md1nr"
+    ],
+    "size": {
+     "md1ship": {
+      "w": 0.5,
+      "h": 460
+     },
+     "md1numbers": {
+      "w": 0.33,
+      "h": 340
+     }
+    },
+    "open": [
+     "md1ship",
+     "md1numbers"
+    ],
+    "pos": {
+     "md1ship": {
+      "c": 0,
+      "r": 0
+     },
+     "md1numbers": {
+      "c": 3,
+      "r": 0
+     },
+     "md1race": {
+      "c": 5,
+      "r": 0
+     },
+     "md1flag": {
+      "c": 5,
+      "r": 20
+     },
+     "md1leak": {
+      "c": 3,
+      "r": 58
+     },
+     "md1notes": {
+      "c": 4,
+      "r": 58
+     },
+     "md1nr": {
+      "c": 5,
+      "r": 58
+     }
+    },
+    "ord": "mio",
+    "pin": [
+     "md1ship"
+    ]
+   },
+   "flt": {
+    "g": [],
+    "c": [],
+    "s": []
+   }
+  },
+  {
+   "id": "vd1think",
+   "name": "Decisions and debt",
+   "sel": "gd1arch,gd1debt,gd1learn",
+   "lay": {
+    "manual": false,
+    "order": [],
+    "size": {},
+    "open": []
+   },
+   "flt": {
+    "g": [],
+    "c": [],
+    "s": []
+   }
+  }
+ ],
+ "vista": "vd1ship"
+}
