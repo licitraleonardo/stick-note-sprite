@@ -392,6 +392,8 @@
          boxCollegato: "Box collegato: la tua cartella e' in «Carica e riassumi»",
          boxNo: "Box non si e' collegato",
          boxScaduto: "Ricollega Box",
+         unaScaduta: "Un promemoria e' scaduto",
+         tanteScadute: "%d promemoria scaduti",
          nonRiesco: "Non ci riesco"},
     en: {entra: "Sign in", esci: "Sign out",
          chiudi: "Close account",
@@ -408,6 +410,8 @@
          boxCollegato: "Box connected: your folder is in \u201cUpload and summarize\u201d",
          boxNo: "Box did not connect",
          boxScaduto: "Reconnect Box",
+         unaScaduta: "One reminder is due",
+         tanteScadute: "%d reminders are due",
          nonRiesco: "Cannot do it"}
   };
   /* Si guarda al momento di scrivere, non adesso: questo file gira prima
@@ -474,7 +478,39 @@
     setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 5000);
   }
 
-  function avvia() { voci(); suoBox(); dettoDiBox(); }
+  /* ---- cosa scade, appena apri ----
+     I promemoria vanno per email, e l'email per ora arriva solo a chi
+     ha collegato il dominio: senza, chi si iscrive non riceve niente e
+     non lo sa. Ma la scadenza e' scritta negli stick, e chi apre la
+     bacheca ce l'ha davanti senza che serva nessun servizio esterno.
+     Quindi si guarda qui, all'apertura, e si dice quanto c'e'.
+
+     Non apre niente e non tocca niente: conta e lo dice. Chi vuole
+     vedere quali, li ha li' - gli stick con una data si riconoscono. */
+
+  function scadute() {
+    var chiavi = NS + "postit-miei", ora = new Date(), n = 0;
+    try {
+      var miei = JSON.parse(localStorage.getItem(chiavi) || "[]");
+    } catch (e) { return 0; }
+    if (!miei || !miei.length) return 0;
+    for (var i = 0; i < miei.length; i++) {
+      var r = miei[i] && miei[i].rem;
+      if (!r || !r.at) continue;
+      var q = new Date(String(r.at).replace(" ", "T"));
+      if (!isNaN(q) && q <= ora) n++;
+    }
+    return n;
+  }
+
+  function dilloSubito() {
+    var n = scadute();
+    if (!n) return;
+    var P = parole();
+    avviso(n === 1 ? P.unaScaduta : P.tanteScadute.replace("%d", n));
+  }
+
+  function avvia() { voci(); suoBox(); dettoDiBox(); dilloSubito(); }
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", avvia);

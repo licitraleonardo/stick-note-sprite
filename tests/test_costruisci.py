@@ -191,3 +191,36 @@ def test_chi_sta_a_casa_puo_comunque_entrare():
     assert 'if (d.casa && !d.dentro) return;' not in js, \
         "il menu torna indietro prima di offrire l'accesso"
     assert '"/api/entra"' in js
+
+
+# ---- le scadenze, dette all'apertura ----
+# I promemoria vanno per email, ma l'email arriva solo dove Resend puo'
+# consegnare. La scadenza pero' e' scritta negli stick: chi apre la
+# bacheca ce l'ha davanti, e per dirgliela non serve nessun servizio.
+
+def test_la_bacheca_dice_cosa_e_scaduto_quando_la_apri():
+    js = _sincronizza()
+    assert "function scadute()" in js
+    assert "dilloSubito()" in js, "non viene chiamata all'avvio"
+
+
+def test_guarda_gli_stick_dello_spazio_giusto():
+    """Con due bacheche nello stesso browser le chiavi sono prefissate:
+    senza NS si conterebbero le scadenze di un'altra persona."""
+    js = _sincronizza()
+    i = js.index("function scadute()")
+    assert 'NS + "postit-miei"' in js[i:i + 400], "legge le chiavi senza prefisso"
+
+
+def test_se_il_salvataggio_e_rotto_non_si_pianta_la_pagina():
+    """scadute() gira prima di tutto: se alza, non parte nemmeno il menu."""
+    js = _sincronizza()
+    i = js.index("function scadute()")
+    pezzo = js[i:i + 700]
+    assert "try {" in pezzo and "catch" in pezzo
+
+
+def test_le_due_lingue_hanno_le_parole_delle_scadenze():
+    js = _sincronizza()
+    for p in ("unaScaduta", "tanteScadute"):
+        assert js.count(p + ":") == 2, p + " non sta in tutte e due le lingue"
