@@ -46,7 +46,7 @@ l'app, e' il cartello davanti.
 
 TITOLO = "Stick Note"
 RIGA = "Your board, managed by your agent."
-GUARDA = "https://licitraleonardo.github.io/stick-note/"
+GUARDA = "/esempio"   # la bacheca che ha riempito l'agente, non la demo vecchia
 CODICE = "https://github.com/licitraleonardo/stick-note-sprite"
 
 PAGINA = """<!doctype html>

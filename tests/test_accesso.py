@@ -10,7 +10,21 @@ from fastapi.testclient import TestClient
 RADICE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RADICE))
 
-from server import bacheca, conf, ricerca, sessione, workos      # noqa: E402
+from server import bacheca, benvenuto, conf, ricerca, sessione, workos   # noqa: E402
+
+
+def e_la_porta(testo):
+    """La pagina servita e' la porta, non la bacheca.
+
+    Cercare "Sign in" non va: la bacheca si porta dentro
+    sincronizza.js, che ha i nomi delle voci del menu in tutte e due
+    le lingue - quella stringa c'e' sempre. Per un po' il test e'
+    passato lo stesso, perche' sito/index.html in locale era una
+    build vecchia, fatta prima che quelle voci esistessero: verde
+    senza controllare niente. La riga della porta, invece, sta solo
+    nella porta.
+    """
+    return benvenuto.RIGA in testo
 from server.avvio import app                                     # noqa: E402
 
 
@@ -228,7 +242,7 @@ def test_chi_non_e_nessuno_trova_la_porta(c, monkeypatch):
     monkeypatch.setenv("TOKEN", "unsegreto")
     r = c.get("/")
     assert r.status_code == 200
-    assert "Sign in" in r.text and "postit-miei" not in r.text
+    assert e_la_porta(r.text) and "postit-miei" not in r.text
 
 
 def test_e_nemmeno_dall_api_si_vede(c, monkeypatch):
@@ -247,13 +261,13 @@ def test_col_token_di_casa_si_entra_come_sempre(c, monkeypatch):
     monkeypatch.delenv("SENZA_TOKEN", raising=False)
     monkeypatch.setenv("TOKEN", "unsegreto")
     c.cookies.set("stick-note-token", "unsegreto")
-    assert "Sign in" not in c.get("/").text
+    assert not e_la_porta(c.get("/").text)
 
 
 def test_senza_accesso_collegato_niente_cambia(c, monkeypatch):
     """Senza WorkOS la bacheca resta aperta: e' lo Sprite di uno solo."""
     monkeypatch.setenv("SENZA_TOKEN", "1")
-    assert "Sign in" not in c.get("/").text
+    assert not e_la_porta(c.get("/").text)
 
 
 # ---------- quanto ti resta ----------
@@ -301,14 +315,14 @@ def test_il_link_di_casa_col_token_nell_indirizzo_apre_la_bacheca(c, monkeypatch
     r = c.get("/?token=unsegreto", follow_redirects=False)
     assert r.status_code == 302 and r.headers["location"] == "/"
     assert "stick-note-token" in r.headers.get("set-cookie", "")
-    assert "Sign in" not in c.get("/").text          # il cookie basta, da qui in poi
+    assert not e_la_porta(c.get("/").text)          # il cookie basta, da qui in poi
 
 
 def test_un_token_sbagliato_nell_indirizzo_non_apre_niente(c, monkeypatch):
     acceso(monkeypatch)
     monkeypatch.delenv("SENZA_TOKEN", raising=False)
     monkeypatch.setenv("TOKEN", "unsegreto")
-    assert "Sign in" in c.get("/?token=provaci", follow_redirects=False).text
+    assert e_la_porta(c.get("/?token=provaci", follow_redirects=False).text)
 
 
 def test_il_token_non_resta_nella_barra(c, monkeypatch):
@@ -820,3 +834,18 @@ def test_se_workos_non_risponde_i_dati_sono_via_lo_stesso(monkeypatch, c):
     r = c.post("/api/cancella-profilo")
     assert r.status_code == 200
     assert r.json()["cancellato"] is True and r.json()["accesso"] is False
+
+
+def test_l_esempio_si_guarda_senza_entrare(c):
+    """La vetrina e' aperta a chiunque: e' la prima cosa che vede un giudice."""
+    r = c.get("/esempio")
+    assert r.status_code == 200
+    assert "snEsempio" in r.text, "i dati devono viaggiare dentro la pagina"
+    assert 'data-spazio="esempio:"' in r.text, "spazio dati suo, non quello della bacheca"
+    assert 'data-api=' not in r.text, "l'esempio non chiama il backend e non costa niente"
+
+
+def test_la_porta_manda_all_esempio_nostro():
+    """E non piu' alla demo di giurisprudenza, che e' in italiano
+    e non fa vedere niente dell'agente."""
+    assert 'href="/esempio"' in benvenuto.pagina()

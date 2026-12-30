@@ -74,6 +74,7 @@ A_PAGAMENTO = ("/api/onboarding", "/api/ingest", "/api/nota", "/api/giro",
 # non puo' caricare niente, l'elenco dei file non serve comunque.
 RISERVATE = ("/api/deposito", "/api/consumi")
 PAGINA = SITO / "index.html"
+VETRINA = SITO / "esempio.html"
 SEGNAPOSTO = '<script type="application/json" id="bacheca-server">{"rev":0}</script>'
 
 
@@ -703,6 +704,25 @@ def stato_giro():
     """Com'e' andato l'ultimo giro."""
     return {"in_corso": _giro["in_corso"], "ultimo": _giro["ultimo"],
             "errore": _giro["errore"], "collegato": bool(box.gateway())}
+
+
+@app.get("/esempio", response_class=HTMLResponse)
+def vetrina():
+    """La bacheca d'esempio: si guarda senza entrare.
+
+    Diciannove stick che l'agente ha scritto davvero, leggendo una
+    cartella Box: un PDF di noleggio, un sopralluogo dettato a voce,
+    gli appunti di un avvio di progetto. Niente accesso, niente
+    backend, niente da spendere - i dati stanno dentro la pagina e
+    il resto e' la stessa app di sempre, con i comandi di modifica
+    spenti.
+    Serve alla porta: "guarda una bacheca gia' piena" deve portare
+    a una bacheca che mostra il lavoro dell'agente, non alla demo
+    di giurisprudenza, che e' un'altra cosa e in un'altra lingua."""
+    if not VETRINA.exists():
+        raise HTTPException(404, "l'esempio non e' stato costruito")
+    return HTMLResponse(VETRINA.read_text(encoding="utf-8"),
+                        headers={"cache-control": "public, max-age=300"})
 
 
 @app.get("/", response_class=HTMLResponse)

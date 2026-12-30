@@ -196,7 +196,7 @@
      Prima questo file si piantava un bottone fisso nell'angolo in basso a
      sinistra, sopra la colonna di stick. Due cose non andavano: stava
      addosso al contenuto a schermo stretto, e a chi apre la bacheca col
-     proprio token offriva "Sign in" - a casa sua, davanti alla sua
+     proprio token offriva di entrare - a casa sua, davanti alla sua
      bacheca piena. Adesso l'app chiede a window.snAccesso se c'e' una
      voce da mettere nel suo menu, e noi gliela diamo solo quando ha senso.
   */

@@ -1,0 +1,567 @@
+{
+ "app": "stick-note",
+ "versione": 7,
+ "gruppi": [
+  {
+   "id": "gmy8g8v3t15r2",
+   "name": "Equipment rental"
+  },
+  {
+   "id": "gmy7c21yn1bkox",
+   "name": "Warehouse inspection"
+  },
+  {
+   "id": "gmy7c21yn1jjwx",
+   "name": "Fire safety"
+  },
+  {
+   "id": "gmy8hqjkf1cqh",
+   "name": "Project pilot"
+  },
+  {
+   "id": "gmy7c123ohgsq",
+   "name": "Privacy deadlines"
+  }
+ ],
+ "categorie": [
+  {
+   "id": "umy7c123oiibt",
+   "grp": "gmy7c123ohgsq",
+   "name": "Deadlines",
+   "color": "#FFC4C4"
+  },
+  {
+   "id": "umy7c123ojzil",
+   "grp": "gmy7c123ohgsq",
+   "name": "Compliance",
+   "color": "#B8EBE3"
+  },
+  {
+   "id": "umy7c21yn1cn95",
+   "grp": "gmy7c21yn1bkox",
+   "name": "To do",
+   "color": "#FFF1A8"
+  },
+  {
+   "id": "umy7c21yn1dee0",
+   "grp": "gmy7c21yn1bkox",
+   "name": "Measurements",
+   "color": "#CFE4FF"
+  },
+  {
+   "id": "umy7c21yn1e0is",
+   "grp": "gmy7c21yn1bkox",
+   "name": "Maintenance",
+   "color": "#FFDDB8"
+  },
+  {
+   "id": "umy7c21yn1klz8",
+   "grp": "gmy7c21yn1jjwx",
+   "name": "Deadlines",
+   "color": "#FFC4C4"
+  },
+  {
+   "id": "umy7c21yn1l9se",
+   "grp": "gmy7c21yn1jjwx",
+   "name": "Not compliant",
+   "color": "#FFD6E0"
+  },
+  {
+   "id": "umy8g8v3t2j1n",
+   "grp": "gmy8g8v3t15r2",
+   "name": "Terms",
+   "color": "#CFE4FF"
+  },
+  {
+   "id": "umy8g8v3t3sf6",
+   "grp": "gmy8g8v3t15r2",
+   "name": "Deadlines",
+   "color": "#FFF1A8"
+  },
+  {
+   "id": "umy8g8v3t4fa9",
+   "grp": "gmy8g8v3t15r2",
+   "name": "Reminders",
+   "color": "#FFD6E0"
+  },
+  {
+   "id": "umy8g8v3t5ori",
+   "grp": "gmy8g8v3t15r2",
+   "name": "Faults",
+   "color": "#FFDDB8"
+  },
+  {
+   "id": "umy8hqjkf224k",
+   "grp": "gmy8hqjkf1cqh",
+   "name": "Scope",
+   "color": "#CFE4FF"
+  },
+  {
+   "id": "umy8hqjkf34xc",
+   "grp": "gmy8hqjkf1cqh",
+   "name": "Timeline",
+   "color": "#FFF1A8"
+  },
+  {
+   "id": "umy8hqjkf45e0",
+   "grp": "gmy8hqjkf1cqh",
+   "name": "Open questions",
+   "color": "#FFD6E0"
+  },
+  {
+   "id": "umy8hqjkf5w70",
+   "grp": "gmy8hqjkf1cqh",
+   "name": "Client tasks",
+   "color": "#CFF0D8"
+  }
+ ],
+ "miei": [
+  {
+   "id": "mmy7c123okacv",
+   "grp": "gmy7c123ohgsq",
+   "cat": "umy7c123oiibt",
+   "k": "Breach notification",
+   "t": "Notify the authority within 72 hours of becoming aware.",
+   "secs": [
+    {
+     "type": "text",
+     "title": "Deadline",
+     "body": "within 72 hours of becoming aware of it"
+    },
+    {
+     "type": "text",
+     "title": "",
+     "body": "Deadline: 72 hours from becoming aware of the breach.",
+     "stile": "lista"
+    }
+   ]
+  },
+  {
+   "id": "mmy7c123olxff",
+   "grp": "gmy7c123ohgsq",
+   "cat": "umy7c123oiibt",
+   "k": "Access request",
+   "t": "Answering someone who asks for their data: one month.",
+   "secs": [
+    {
+     "type": "text",
+     "title": "",
+     "body": "Deadline: one month.\nExtendable by two months in complex cases.",
+     "stile": "lista"
+    }
+   ]
+  },
+  {
+   "id": "mmy7c123om4yj",
+   "grp": "gmy7c123ohgsq",
+   "cat": "umy7c123ojzil",
+   "k": "Impact assessment",
+   "t": "Done before the processing starts, not after.",
+   "secs": [
+    {
+     "type": "text",
+     "title": "",
+     "body": "It must be carried out before the processing begins."
+    }
+   ]
+  },
+  {
+   "id": "mmy7c21yn1flv3",
+   "grp": "gmy7c21yn1bkox",
+   "cat": "umy7c21yn1cn95",
+   "k": "Warehouse inspection",
+   "t": "Jobs and deadlines from the second visit to the warehouse.",
+   "secs": [
+    {
+     "type": "text",
+     "title": "Jobs and deadlines",
+     "body": "Fit emergency lights on the two storage room exits (quoted at 1,200 euro plus VAT)\nApply to renew the fire certificate: it expires in March, the window closes at the end of January\nClarify whether the mezzanine can stay as occasional storage",
+     "stile": "lista"
+    },
+    {
+     "type": "text",
+     "title": "Reminders",
+     "body": "Call the engineer about the back door\nAsk for the quote on the emergency lights\nSend the fire certificate renewal request by the end of January",
+     "stile": "lista"
+    }
+   ]
+  },
+  {
+   "id": "mmy7c21yn1gx3y",
+   "grp": "gmy7c21yn1bkox",
+   "cat": "umy7c21yn1dee0",
+   "k": "Mezzanine",
+   "t": "Measured height 2.60 m, below the minimum for a fixed workstation.",
+   "secs": [
+    {
+     "type": "text",
+     "title": "",
+     "body": "Height of 2.60 m, below the minimum for a fixed workstation\nTo clarify: use as occasional storage",
+     "stile": "lista"
+    }
+   ]
+  },
+  {
+   "id": "mmy7c21yn1hkc6",
+   "grp": "gmy7c21yn1bkox",
+   "cat": "umy7c21yn1e0is",
+   "k": "Back door",
+   "t": "The mechanism had dropped: the engineer adjusted it, it closes now.",
+   "secs": [
+    {
+     "type": "text",
+     "title": "Where it stands",
+     "body": "The back door would not close properly because the mechanism had dropped. The engineer adjusted it and it closes now."
+    },
+    {
+     "type": "text",
+     "title": "What happened",
+     "body": "The door mechanism had dropped\nThe door needs adjusting\nCall the engineer",
+     "stile": "lista"
+    }
+   ]
+  },
+  {
+   "id": "mmy7c21yn1n558",
+   "grp": "gmy7c21yn1jjwx",
+   "cat": "umy7c21yn1klz8",
+   "k": "Fire certificate renewal",
+   "t": "Expires in March; renewal must be asked at least 60 days before.",
+   "secs": [
+    {
+     "type": "text",
+     "title": "",
+     "body": "Expires: March\nThe request must go in at least sixty days before\nSo by the end of January",
+     "stile": "lista"
+    }
+   ]
+  },
+  {
+   "id": "mmy7c21yn1ofyf",
+   "grp": "gmy7c21yn1jjwx",
+   "cat": "umy7c21yn1l9se",
+   "k": "Fire exits",
+   "t": "Two exits where three are required for 420 sq m.",
+   "secs": [
+    {
+     "type": "text",
+     "title": "Findings",
+     "body": "Floor area 420 sq m\nHeight 4.5 metres\nTwo exits instead of the three required",
+     "stile": "lista"
+    },
+    {
+     "type": "text",
+     "title": "To clarify",
+     "body": "Is the third exit required even without goods storage?"
+    }
+   ]
+  },
+  {
+   "id": "mmy7c21yn1pb5v",
+   "grp": "gmy7c21yn1jjwx",
+   "cat": "umy7c21yn1l9se",
+   "k": "Emergency lighting",
+   "t": "Central corridor compliant, storage room not.",
+   "secs": [
+    {
+     "type": "text",
+     "title": "",
+     "body": "Central corridor lights compliant\nStorage room lights not compliant\nEmergency lights missing on two exits",
+     "stile": "lista"
+    }
+   ]
+  },
+  {
+   "id": "mmy8g8v3t679b",
+   "grp": "gmy8g8v3t15r2",
+   "cat": "umy8g8v3t2j1n",
+   "k": "SX-40 rental: terms",
+   "t": "Two SX-40 units hired 1 Feb to 30 Apr 2027 (three months).",
+   "secs": [
+    {
+     "type": "text",
+     "title": "Hire period",
+     "body": "Two SX-40 scanning units hired 1 Feb to 30 Apr 2027 (three months)."
+    },
+    {
+     "type": "text",
+     "title": "Costs and delivery",
+     "body": "EUR 640 per unit per month, EUR 1,280 in total\nVAT not included\nDeposit EUR 1,500, refunded within 30 days of return\nDelivery by Supplier on 1 February before noon",
+     "stile": "lista"
+    },
+    {
+     "type": "text",
+     "title": "Exact wording",
+     "body": "Monthly charge EUR 640 per unit, EUR 1,280 per month in total, VAT not included"
+    }
+   ],
+   "src": [
+    {
+     "n": "equipment-rental.pdf",
+     "u": "/api/fonte/2685768100370"
+    }
+   ]
+  },
+  {
+   "id": "mmy8g8v3t7lch",
+   "grp": "gmy8g8v3t15r2",
+   "cat": "umy8g8v3t3sf6",
+   "k": "Return and late charge",
+   "t": "Hirer returns the equipment by 17:00 on 30 April.",
+   "secs": [
+    {
+     "type": "text",
+     "title": "",
+     "body": "Late return costs EUR 90 per day\nReturn is the Hirer's responsibility",
+     "stile": "lista"
+    },
+    {
+     "type": "text",
+     "title": "Exact wording",
+     "body": "Return By the Hirer, by 17:00 on 30 April. Late return is charged at EUR 90 per day"
+    }
+   ],
+   "src": [
+    {
+     "n": "equipment-rental.pdf",
+     "u": "/api/fonte/2685768100370"
+    }
+   ]
+  },
+  {
+   "id": "mmy8g8v3t8f4b",
+   "grp": "gmy8g8v3t15r2",
+   "cat": "umy8g8v3t4fa9",
+   "k": "Reminder: notice to keep longer",
+   "t": "Written notice is needed to keep the equipment beyond the hire period.",
+   "secs": [
+    {
+     "type": "text",
+     "title": "",
+     "body": "Give written notice at least 30 days before the end of the hire period\nWithout notice, the agreement ends on 30 April and the late charge applies",
+     "stile": "lista"
+    },
+    {
+     "type": "text",
+     "title": "Exact wording",
+     "body": "The Hirer gives written notice at least 30 days before the end of the hire period if the equipment is to be kept longer."
+    }
+   ],
+   "src": [
+    {
+     "n": "equipment-rental.pdf",
+     "u": "/api/fonte/2685768100370"
+    }
+   ]
+  },
+  {
+   "id": "mmy8g8v3t9x70",
+   "grp": "gmy8g8v3t15r2",
+   "cat": "umy8g8v3t4fa9",
+   "k": "Reminder: insurance proof",
+   "t": "Insurance proof must be provided before delivery.",
+   "secs": [
+    {
+     "type": "text",
+     "title": "",
+     "body": "Insure against theft and fire for EUR 11,000 per unit\nProvide proof before delivery on 1 February",
+     "stile": "lista"
+    },
+    {
+     "type": "text",
+     "title": "Exact wording",
+     "body": "Insurance against theft and fire is the Hirer's, for the full replacement value of EUR 11,000 per unit. Proof is provided before delivery."
+    }
+   ],
+   "src": [
+    {
+     "n": "equipment-rental.pdf",
+     "u": "/api/fonte/2685768100370"
+    }
+   ]
+  },
+  {
+   "id": "mmy8g8v3talul",
+   "grp": "gmy8g8v3t15r2",
+   "cat": "umy8g8v3t5ori",
+   "k": "Early termination and faulty units",
+   "t": "Either party can end early; faulty units are replaced by the Supplier.",
+   "secs": [
+    {
+     "type": "text",
+     "title": "",
+     "body": "Early termination needs 45 days' written notice\nCharges already due are not refunded\nFaulty unit replaced within three working days\nCharge for the unit stops until a working one arrives",
+     "stile": "lista"
+    },
+    {
+     "type": "text",
+     "title": "Exact wording",
+     "body": "Either party may end this agreement early with 45 days' written notice. Charges already due are not refunded."
+    }
+   ],
+   "src": [
+    {
+     "n": "equipment-rental.pdf",
+     "u": "/api/fonte/2685768100370"
+    }
+   ]
+  },
+  {
+   "id": "mmy8hqjkf6f8m",
+   "grp": "gmy8hqjkf1cqh",
+   "cat": "umy8hqjkf224k",
+   "k": "Pilot scope",
+   "t": "What was agreed for the pilot phase.",
+   "secs": [
+    {
+     "type": "text",
+     "title": "Agreed at kickoff",
+     "body": "Pilot runs with one department first, not the whole company.\nTwelve people, chosen by the client's contact.\nPayroll system is out of scope in this phase.",
+     "stile": "lista"
+    }
+   ],
+   "src": [
+    {
+     "n": "kickoff-notes.md",
+     "u": "/api/fonte/2685767843913"
+    }
+   ]
+  },
+  {
+   "id": "mmy8hqjkf7m5e",
+   "grp": "gmy8hqjkf1cqh",
+   "cat": "umy8hqjkf34xc",
+   "k": "Weekly demo",
+   "t": "Recurring demo slot agreed at kickoff.",
+   "secs": [
+    {
+     "type": "text",
+     "title": "Format",
+     "body": "Every Thursday at 4 pm.\nThirty minutes, no slides.",
+     "stile": "lista"
+    }
+   ],
+   "src": [
+    {
+     "n": "kickoff-notes.md",
+     "u": "/api/fonte/2685767843913"
+    }
+   ]
+  },
+  {
+   "id": "mmy8hqjkf8e13",
+   "grp": "gmy8hqjkf1cqh",
+   "cat": "umy8hqjkf34xc",
+   "k": "Key dates",
+   "t": "Milestones from the kickoff notes.",
+   "secs": [
+    {
+     "type": "text",
+     "title": "Milestones",
+     "body": "Sample data from the client: 16 January.\nPilot starts: 2 February.\nMid-pilot review: 20 February.\nDecision on the full rollout: 6 March.",
+     "stile": "lista"
+    }
+   ],
+   "src": [
+    {
+     "n": "kickoff-notes.md",
+     "u": "/api/fonte/2685767843913"
+    }
+   ]
+  },
+  {
+   "id": "mmy8hqjkf97sw",
+   "grp": "gmy8hqjkf1cqh",
+   "cat": "umy8hqjkf45e0",
+   "k": "Open questions",
+   "t": "Points nobody settled at kickoff.",
+   "secs": [
+    {
+     "type": "text",
+     "title": "To settle",
+     "body": "Who signs off the pilot: department head or steering group? Nobody knew.\nWhether the twelve pilot users keep their old tool in parallel.\nWhat happens to pilot data if the rollout is not approved.",
+     "stile": "lista"
+    }
+   ],
+   "src": [
+    {
+     "n": "kickoff-notes.md",
+     "u": "/api/fonte/2685767843913"
+    }
+   ]
+  },
+  {
+   "id": "mmy8hqjkfax58",
+   "grp": "gmy8hqjkf1cqh",
+   "cat": "umy8hqjkf5w70",
+   "k": "Client sample data",
+   "t": "Reminder: data the client must provide.",
+   "secs": [
+    {
+     "type": "text",
+     "title": "",
+     "body": "Provide anonymised sample data by 16 January.",
+     "stile": "lista"
+    }
+   ],
+   "src": [
+    {
+     "n": "kickoff-notes.md",
+     "u": "/api/fonte/2685767843913"
+    }
+   ]
+  }
+ ],
+ "immagini": {},
+ "viste": [
+  {
+   "id": "veverything",
+   "name": "Everything",
+   "sel": "gmy8g8v3t15r2,gmy7c21yn1bkox,gmy7c21yn1jjwx,gmy8hqjkf1cqh,gmy7c123ohgsq",
+   "lay": {
+    "manual": false,
+    "order": [],
+    "size": {},
+    "open": []
+   },
+   "flt": {
+    "g": [],
+    "c": [],
+    "s": []
+   }
+  },
+  {
+   "id": "vsitevisit",
+   "name": "Site visit",
+   "sel": "gmy7c21yn1bkox,gmy7c21yn1jjwx",
+   "lay": {
+    "manual": false,
+    "order": [],
+    "size": {},
+    "open": []
+   },
+   "flt": {
+    "g": [],
+    "c": [],
+    "s": []
+   }
+  },
+  {
+   "id": "vpilot",
+   "name": "Pilot",
+   "sel": "gmy8hqjkf1cqh",
+   "lay": {
+    "manual": false,
+    "order": [],
+    "size": {},
+    "open": []
+   },
+   "flt": {
+    "g": [],
+    "c": [],
+    "s": []
+   }
+  }
+ ],
+ "vista": "veverything"
+}

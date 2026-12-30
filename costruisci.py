@@ -26,7 +26,10 @@ from pathlib import Path
 RADICE = Path(__file__).resolve().parent
 SORGENTE = RADICE / "bacheca" / "dist" / "stick-note.html"
 SINCRONIZZA = RADICE / "web" / "sincronizza.js"
+VETRINA = RADICE / "web" / "vetrina.js"
+ESEMPIO = RADICE / "esempio" / "bacheca-esempio.json"
 FUORI = RADICE / "sito" / "index.html"
+FUORI_ESEMPIO = RADICE / "sito" / "esempio.html"
 
 SEGNAPOSTO = '<script type="application/json" id="bacheca-server">{"rev":0}</script>'
 
@@ -83,6 +86,43 @@ def costruisci(api=None, cerca="/api/cerca"):
     return FUORI
 
 
+def costruisci_esempio():
+    """La bacheca d'esempio: stessa app, dati congelati, sola lettura.
+
+    Gira con lo stesso trucco della sincronizzazione - uno script prima
+    dell'IIFE - ma al posto del backend ci mette un salvataggio dentro
+    la pagina, e in uno spazio dati suo (data-spazio="esempio"), cosi'
+    chi la guarda dopo essere entrato nella sua bacheca non se la
+    ritrova mescolata.
+    Niente data-api: l'esempio non chiama niente e non costa niente,
+    nemmeno se qualcuno lo lascia aperto una settimana.
+    """
+    if not SORGENTE.exists():
+        raise SystemExit("manca {}: costruisci prima il sottomodulo".format(SORGENTE))
+    if not ESEMPIO.exists():
+        raise SystemExit("manca {}".format(ESEMPIO))
+    pagina = SORGENTE.read_text(encoding="utf-8")
+    js = VETRINA.read_text(encoding="utf-8")
+    dati = ESEMPIO.read_text(encoding="utf-8")
+
+    testa = pagina.index("<html")
+    fine = pagina.index(">", testa)
+    pagina = pagina[:fine] + ' data-spazio="esempio:"' + pagina[fine:]
+
+    # </script> dentro i dati spezzerebbe il blocco: non c'e' modo di
+    # sfuggirlo dentro un <script>, quindi si taglia la sequenza in due.
+    dati = dati.replace("</", "<\\/")
+    taglio = pagina.index("</script>") + len("</script>")
+    pagina = (pagina[:taglio]
+              + '\n<script>window.snEsempio = ' + dati + ';</script>\n'
+              + "<script>\n" + js + "\n</script>"
+              + pagina[taglio:])
+
+    FUORI_ESEMPIO.parent.mkdir(parents=True, exist_ok=True)
+    FUORI_ESEMPIO.write_text(pagina, encoding="utf-8")
+    return FUORI_ESEMPIO
+
+
 def main():
     p = argparse.ArgumentParser(description="costruisce sito/index.html")
     p.add_argument("--api", default=os.environ.get("API"),
@@ -93,6 +133,9 @@ def main():
     a = p.parse_args()
     api = api_di_casa() if a.api is None else a.api
     fuori = costruisci(api, a.cerca)
+    vetrina = costruisci_esempio()
+    print("scritto {} ({:.0f} kB), sola lettura".format(
+        vetrina, vetrina.stat().st_size / 1024))
     print("scritto {} ({:.0f} kB){}".format(
         fuori, fuori.stat().st_size / 1024,
         ", API " + api if api else ", senza backend")
