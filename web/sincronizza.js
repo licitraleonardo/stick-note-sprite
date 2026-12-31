@@ -402,6 +402,7 @@
          unNuovo: "Un file nuovo nella cartella", tantiNuovi: "{} file nuovi nella cartella",
          scegli: "Scegli",
          collegaBox: "Collega il tuo Box", staccaBox: "Box collegato",
+         boxAltro: "Box: {}",
          staccaQ: "Scollego Box? La cartella resta dov'e', questa bacheca non la legge piu'.",
          boxCollegato: "Box collegato: la tua cartella e' in «Carica e riassumi»",
          boxNo: "Box non si e' collegato",
@@ -421,6 +422,7 @@
          unNuovo: "One new file in the folder", tantiNuovi: "{} new files in the folder",
          scegli: "Pick",
          collegaBox: "Connect your Box", staccaBox: "Box connected",
+         boxAltro: "Box: {}",
          staccaQ: "Disconnect Box? The folder stays where it is, this board stops reading it.",
          boxCollegato: "Box connected: your folder is in \u201cUpload and summarize\u201d",
          boxNo: "Box did not connect",
@@ -444,16 +446,28 @@
      Un connettore Sprites e' dell'organizzazione, non di chi si iscrive:
      con quello solo, tutti leggerebbero la cartella del padrone di casa.
      Chi vuole la sua la collega da qui, e da qui la stacca. */
+  function corto(testo) {
+    testo = String(testo || "");
+    return testo.length > 28 ? testo.slice(0, 27) + "\u2026" : testo;
+  }
+
   function suoBox() {
     fetch(con("/api/deposito")).then(function (r) { return r.ok ? r.json() : null; })
       .then(function (d) {
         if (!d || !d.puoi_collegare) return;      /* il server non sa farlo */
         var P = parole(), mio = !!d.mio, scaduto = !!d.scaduto;
+        /* Chi ha collegato il Box giusto non ha niente da leggere: "Box
+           collegato" e' tutto quello che gli serve. Chi ne ha collegato
+           un altro - capita, il browser era dentro con l'account
+           sbagliato - vede quale, che e' l'unico modo di accorgersene
+           senza aprire la cartella e non riconoscere niente. */
+        var suo = (mio && d.stesso_account === false && d.box_email)
+          ? P.boxAltro.replace("{}", corto(d.box_email)) : P.staccaBox;
         /* Scaduto: la voce lo dice e il clic rimanda da Box. Senza, uno
            vedrebbe "Box collegato" e una cartella vuota, e darebbe la
            colpa alla bacheca. */
         metti("box", {info: "https://www.box.com/",
-          voce: scaduto ? P.boxScaduto : (mio ? P.staccaBox : P.collegaBox),
+          voce: scaduto ? P.boxScaduto : (mio ? suo : P.collegaBox),
           ck: (mio && !scaduto) ? true : undefined,
           fai: function () {
             if (!mio || scaduto) { location.href = "/api/box/collega"; return; }

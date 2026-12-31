@@ -85,7 +85,7 @@ def test_dove_si_manda_la_persona(configurato):
     assert "chiave-finta" not in u, "il segreto non esce mai dal server"
 
 
-def _risposta(monkeypatch, roba, codice=200):
+def _risposta(monkeypatch, roba, codice=200, chi=None):
     visti = []
 
     def posta(url, data=None, timeout=None, **k):
@@ -93,7 +93,13 @@ def _risposta(monkeypatch, roba, codice=200):
         r = httpx.Response(codice, json=roba, request=httpx.Request("POST", url))
         return r
 
+    def prendi(url, params=None, headers=None, timeout=None, **k):
+        visti.append({"url": url, "headers": dict(headers or {})})
+        return httpx.Response(200, json=chi if chi is not None else {},
+                              request=httpx.Request("GET", url))
+
     monkeypatch.setattr(box_mio.httpx, "post", posta)
+    monkeypatch.setattr(box_mio.httpx, "get", prendi)
     return visti
 
 
@@ -403,3 +409,73 @@ def test_con_l_interruttore_spento_la_demo_resta(c, monkeypatch, pulito):
     d = c.get("/api/deposito").json()
     assert [f["nome"] for f in d["file"]] == ["di-casa.pdf"]
     assert not d.get("serve_collegare")
+
+
+# ---- di chi e' il Box che hai collegato ----
+#
+# Il browser puo' essere dentro Box con un account diverso da quello con
+# cui entri qui: il consenso lo prende quello, e se nessuno lo dice te ne
+# accorgi solo davanti a una cartella che non riconosci.
+
+def test_al_ritorno_si_chiede_a_box_chi_e(configurato, monkeypatch):
+    visti = _risposta(monkeypatch, {"access_token": "AAA", "refresh_token": "RRR",
+                                    "expires_in": 3600},
+                      chi={"login": "io@esempio.test", "name": "Chi Entra"})
+    assert box_mio.entra_con("user_aa", "codice-123") is True
+    assert box_mio.email_del_box("user_aa") == "io@esempio.test"
+    assert visti[-1]["url"] == box_mio.ME
+    assert visti[-1]["headers"]["Authorization"] == "Bearer AAA"
+
+
+def test_se_box_non_dice_chi_e_il_collegamento_vale_lo_stesso(configurato, monkeypatch):
+    _risposta(monkeypatch, {"access_token": "AAA", "refresh_token": "RRR",
+                            "expires_in": 3600})
+    monkeypatch.setattr(box_mio.httpx, "get",
+                        lambda *a, **k: (_ for _ in ()).throw(httpx.ConnectError("giu'")))
+    assert box_mio.entra_con("user_aa", "codice-123") is True
+    assert box_mio.collegato("user_aa") is True, "il token e' buono: e' il nome che manca"
+    assert box_mio.email_del_box("user_aa") == ""
+
+
+def test_il_deposito_dice_se_e_lo_stesso_account(c, monkeypatch, pulito):
+    from server import avvio
+    monkeypatch.setattr(avvio.box, "gateway", (lambda v: (lambda: v))("http://finto/gateway"))
+    monkeypatch.setattr(avvio.box_mio, "acceso", lambda: True)
+    monkeypatch.setattr(avvio.box_mio, "collegato", lambda u: True)
+    monkeypatch.setattr(avvio.box_mio, "via_di", lambda u: box.Via("http://finto", "2.0/"))
+    monkeypatch.setattr(avvio.box_mio, "email_del_box", lambda u: "user_aa@x")
+    monkeypatch.setattr(avvio.box, "da_leggere", lambda **k: [])
+    entra_come(c, monkeypatch, "user_aa")      # l'email del profilo e' user_aa@x
+    d = c.get("/api/deposito").json()
+    assert d["box_email"] == "user_aa@x"
+    assert d["stesso_account"] is True
+
+
+def test_il_deposito_dice_quando_e_un_altro_account(c, monkeypatch, pulito):
+    from server import avvio
+    monkeypatch.setattr(avvio.box, "gateway", (lambda v: (lambda: v))("http://finto/gateway"))
+    monkeypatch.setattr(avvio.box_mio, "acceso", lambda: True)
+    monkeypatch.setattr(avvio.box_mio, "collegato", lambda u: True)
+    monkeypatch.setattr(avvio.box_mio, "via_di", lambda u: box.Via("http://finto", "2.0/"))
+    monkeypatch.setattr(avvio.box_mio, "email_del_box", lambda u: "un-altro@esempio.test")
+    monkeypatch.setattr(avvio.box, "da_leggere", lambda **k: [])
+    entra_come(c, monkeypatch, "user_aa")
+    d = c.get("/api/deposito").json()
+    assert d["box_email"] == "un-altro@esempio.test"
+    assert d["stesso_account"] is False, "cosi' il menu scrive quale, invece di «Box collegato»"
+
+
+def test_se_non_sappiamo_la_tua_email_non_diciamo_che_e_un_altro(c, monkeypatch, pulito):
+    """Senza l'email del profilo il confronto non si puo' fare: tacere."""
+    from server import avvio
+    monkeypatch.setattr(avvio.box, "gateway", (lambda v: (lambda: v))("http://finto/gateway"))
+    monkeypatch.setattr(avvio.box_mio, "acceso", lambda: True)
+    monkeypatch.setattr(avvio.box_mio, "collegato", lambda u: True)
+    monkeypatch.setattr(avvio.box_mio, "via_di", lambda u: box.Via("http://finto", "2.0/"))
+    monkeypatch.setattr(avvio.box_mio, "email_del_box", lambda u: "qualcuno@esempio.test")
+    monkeypatch.setattr(avvio.profilo, "email_di", lambda u: "")
+    monkeypatch.setattr(avvio.box, "da_leggere", lambda **k: [])
+    entra_come(c, monkeypatch, "user_aa")
+    d = c.get("/api/deposito").json()
+    assert d["box_email"] == "qualcuno@esempio.test"
+    assert "stesso_account" not in d

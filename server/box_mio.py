@@ -157,6 +157,34 @@ def collegato(utente):
     return bool(leggi(utente).get("refresh"))
 
 
+def email_del_box(utente):
+    """L'email dell'account Box collegato, se l'abbiamo saputa."""
+    return (leggi(utente) or {}).get("email") or ""
+
+
+ME = "https://api.box.com/2.0/users/me"
+
+
+def chi_e(token):
+    """Chi ha autorizzato, secondo Box: (email, nome).
+
+    Serve a dire quale account hai collegato, invece di un generico
+    "Box collegato". Non e' un vezzo: il browser puo' essere dentro
+    Box con un account diverso da quello con cui entri qui, e il
+    consenso lo prende quello - te ne accorgeresti solo trovando una
+    cartella che non riconosci. Se Box non risponde non e' un guaio:
+    il token vale lo stesso, si resta senza il nome.
+    """
+    try:
+        r = httpx.get(ME, params={"fields": "login,name"},
+                      headers={"Authorization": "Bearer " + token}, timeout=15)
+        r.raise_for_status()
+        d = r.json()
+    except Exception:
+        return "", ""
+    return str(d.get("login") or "")[:200], str(d.get("name") or "")[:100]
+
+
 # ---- il giro dell'OAuth ----
 
 def dove_mandarlo(stato):
@@ -193,9 +221,10 @@ def _scambia(dati):
 
 
 def entra_con(utente, codice):
-    """Il ritorno da Box: codice -> token, salvati."""
+    """Il ritorno da Box: codice -> token, salvati, e di chi sono."""
     roba = _scambia({"grant_type": "authorization_code", "code": codice,
                      "redirect_uri": _ritorno()})
+    roba["email"], roba["nome"] = chi_e(roba["access"])
     scrivi(utente, roba)
     return True
 

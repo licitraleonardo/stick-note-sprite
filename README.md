@@ -190,6 +190,15 @@ sign in, open *Upload and summarize*, and where the *From Box* chip used to sit
 you get **Connect your Box** instead. The id of a file you were never shown
 doesn't help either — the download refuses the same way the listing does.
 
+One thing OAuth cannot do, and a smaller thing that stands in for it: there is
+no way to point Box at an account. The authorize endpoint takes five parameters
+and none of them is a login hint, so the consent is given by whoever the browser
+happens to be signed in as — which, the first time I tried it here, was the
+developer account rather than mine. So after the exchange the server asks
+`/2.0/users/me` who that was. When it is the same address you signed in with,
+the menu still reads *Box connected* and says nothing; when it is not, it reads
+*Box: <that address>*. Finding out from a folder you don't recognise is worse.
+
 So the vectors sit on the Sprite's own disk, and search runs in two stages:
 cosine picks a wide shortlist locally, then Pinecone's reranker reads query and
 note together and puts them in order. That second stage is the one that finds

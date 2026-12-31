@@ -354,18 +354,40 @@ def deposito(request: Request):
         return {"collegato": False, "mio": False, "puoi_collegare": bool(utente) and box_mio.acceso(),
                 "cartella": "", "file": []}
     mio = via is not None
+    # Di chi e' il Box collegato. Il browser puo' essere dentro Box con un
+    # account diverso da quello con cui si entra qui, e il consenso lo
+    # prende quello: senza dirlo, uno se ne accorge solo davanti a una
+    # cartella che non riconosce. Non si blocca - avere Box su un'altra
+    # email e' normale - si scrive quale.
+    suoi = _di_chi_e_il_box(utente) if mio else {}
     try:
         dentro = box.da_leggere(via=via)
     except Exception as e:
-        return {"collegato": True, "mio": mio, "puoi_collegare": bool(utente) and box_mio.acceso(),
-                "errore": str(e), "cartella": box.CARTELLA, "file": []}
+        d = {"collegato": True, "mio": mio, "puoi_collegare": bool(utente) and box_mio.acceso(),
+             "errore": str(e), "cartella": box.CARTELLA, "file": []}
+        d.update(suoi)
+        return d
     gia = agente.visti(utente if mio else None)
-    return {"collegato": True, "mio": mio, "puoi_collegare": bool(utente) and box_mio.acceso(),
+    return dict(suoi, **{"collegato": True, "mio": mio,
+            "puoi_collegare": bool(utente) and box_mio.acceso(),
             "cartella": box.CARTELLA,
             "file": [{"id": f["id"], "nome": f["nome"], "byte": f.get("byte") or 0,
                       "letto": f["id"] in gia,
                       "quando": (gia.get(f["id"]) or {}).get("quando", "")}
-                     for f in dentro]}
+                     for f in dentro]})
+
+
+def _di_chi_e_il_box(utente):
+    """L'account Box collegato, e se e' lo stesso con cui si entra qui."""
+    email = box_mio.email_del_box(utente)
+    if not email:
+        return {}
+    mia = (profilo.email_di(utente) or "").strip().lower()
+    if not mia:
+        # con che email sia entrato non lo sappiamo sempre: dire "e' un
+        # altro account" senza saperlo e' peggio che non dire niente
+        return {"box_email": email}
+    return {"box_email": email, "stesso_account": email.strip().lower() == mia}
 
 
 def _la_sua_via(utente):
