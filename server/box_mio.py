@@ -191,20 +191,16 @@ def dove_mandarlo(stato):
     """Dove mandare il browser perche' Box chieda il permesso.
 
     Quale account autorizza non lo decidiamo noi: Box prende quello
-    con cui il browser e' gia' dentro. Provati tutti e tre i modi che
-    di solito funzionano altrove, con l'account sbagliato in sessione:
+    con cui il browser e' gia' dentro. Provati e inutili tutti e tre i
+    modi che di solito funzionano altrove - prompt=login, max_age=0,
+    prompt=select_account: con una sessione di Box aperta li ignora e
+    va dritto al consenso. Una volta prompt=login sembrava funzionare,
+    ma la schermata di accesso era comparsa perche' in quel momento la
+    sessione di Box non c'era: Box la mostra comunque, parametro o no.
 
-      prompt=login       chiede le credenziali solo se la sessione di
-                         Box e' vecchia. Appena fresca lo ignora e va
-                         dritto al consenso. E la schermata che mostra
-                         ha email, password e SSO: chi su Box entra
-                         con Google resterebbe fuori.
-      max_age=0          ignorato.
-      prompt=select_account   ignorato.
-
-    Quindi niente: si manda il giro pulito e si guarda dopo chi ha
-    autorizzato (chi_e), che e' il solo controllo che tiene. Per
-    cambiare account si esce da Box nel browser e si ripreme.
+    Quindi si manda il giro pulito e si guarda dopo chi ha autorizzato
+    (chi_e), che e' il solo controllo che tiene. Per cambiare account
+    si esce da Box nel browser e si ripreme.
     """
     if not acceso():
         raise ErroreBox("manca BOX_CLIENT_ID o BOX_CLIENT_SECRET")

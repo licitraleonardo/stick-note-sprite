@@ -306,6 +306,64 @@
     var P = parole(), come = io.nome || io.email;
     metti("io", {voce: come || P.ioTitolo,
                  fai: function () { schedaIo(io); }}, "accesso");
+    decoraMenu(io, come);
+  }
+
+  /* La voce del menu la disegna l'app, e di quello che le diamo fa testo
+     e basta - niente foto, niente seconda riga. Il menu pero' e' li' nel
+     DOM: quando l'app l'ha disegnato ci infiliamo la fotina davanti al
+     nome e l'indirizzo sotto. Se l'app un giorno cambia il menu sotto i
+     piedi non si rompe niente: la voce resta, col nome e basta. */
+  function decoraMenu(io, come) {
+    var menu = document.getElementById("menu");
+    if (!menu || !come) return;
+    function via(e) { if (e && e.parentNode) e.parentNode.removeChild(e); }
+    function addobba() {
+      var righe = menu.querySelectorAll("button.it > span.nm"), i;
+      for (i = 0; i < righe.length; i++) {
+        var nm = righe[i];
+        if (nm.textContent !== come) continue;
+        var b = nm.parentNode;
+        if (b.querySelector(".sn-io-c")) return;   /* gia' fatto */
+        var col = document.createElement("span");
+        col.className = "sn-io-c";
+        b.insertBefore(col, nm);
+        col.appendChild(nm);
+        if (io.nome && io.email) {
+          var mail = document.createElement("span");
+          mail.className = "sn-io-m";
+          mail.textContent = io.email;
+          col.appendChild(mail);
+        }
+        if (io.foto) {
+          var f = document.createElement("img");
+          f.className = "sn-io-f"; f.alt = ""; f.referrerPolicy = "no-referrer";
+          f.onerror = function () { via(f); };
+          f.src = io.foto;
+          b.insertBefore(f, col);
+        }
+        return;
+      }
+    }
+    stileIo();
+    if (window.MutationObserver) {
+      new MutationObserver(addobba).observe(menu, {childList: true});
+    }
+    addobba();
+  }
+
+  function stileIo() {
+    if (document.getElementById("sn-io-stile")) return;
+    var st = document.createElement("style");
+    st.id = "sn-io-stile";
+    /* currentColor e opacita': il menu ha due temi e questa riga deve
+       stare bene in tutti e due senza sapere in quale si trova. */
+    st.textContent =
+      ".sn-io-c{display:flex;flex-direction:column;min-width:0;line-height:1.3}" +
+      ".sn-io-m{font-size:11px;opacity:.7;max-width:180px;overflow:hidden;" +
+      "text-overflow:ellipsis;white-space:nowrap}" +
+      ".sn-io-f{width:26px;height:26px;border-radius:50%;flex:none;object-fit:cover}";
+    document.head.appendChild(st);
   }
 
   function schedaIo(io) {
@@ -319,14 +377,17 @@
     fondo.querySelector(".t").textContent = P.ioTitolo;
     fondo.querySelector(".via").textContent = P.chiudiPannello;
     var n = fondo.querySelector(".n"), e = fondo.querySelector(".e");
-    if (io.nome) { n.textContent = io.nome; } else { n.remove(); }
+    if (io.nome) { n.textContent = io.nome; }
+    else if (n.parentNode) { n.parentNode.removeChild(n); }
     e.textContent = io.email || "";
     if (io.foto) {
       var faccia = document.createElement("img");
       faccia.className = "faccia"; faccia.alt = ""; faccia.referrerPolicy = "no-referrer";
       /* Se Google non la da' - cambiata, scaduta, bloccata - resta il
          nome, che e' quello che serve davvero. */
-      faccia.addEventListener("error", function () { faccia.remove(); });
+      faccia.onerror = function () {
+        if (faccia.parentNode) faccia.parentNode.removeChild(faccia);
+      };
       faccia.src = io.foto;
       fondo.querySelector(".chi").insertBefore(faccia, fondo.querySelector(".dati"));
     }

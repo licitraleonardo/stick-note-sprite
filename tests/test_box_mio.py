@@ -88,10 +88,9 @@ def test_dove_si_manda_la_persona(configurato):
 def test_niente_parametri_che_box_ignora(configurato):
     """Quale account autorizza non si sceglie: provati e inutili.
 
-    prompt=login vale solo con la sessione di Box vecchia, e la
-    schermata che mostra non ha l'accesso con Google; max_age e
-    select_account li ignora. Restano i cinque parametri veri, e il
-    controllo su chi ha autorizzato si fa dopo, con chi_e().
+    prompt=login, max_age=0 e select_account: con una sessione di Box
+    aperta Box li ignora tutti e tre. Restano i cinque parametri veri,
+    e il controllo su chi ha autorizzato si fa dopo, con chi_e().
     """
     u = box_mio.dove_mandarlo("stato-x")
     assert "prompt=" not in u and "max_age=" not in u
