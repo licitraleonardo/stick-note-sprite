@@ -122,20 +122,35 @@ def test_ma_la_volta_dopo_si():
 
 def test_un_promemoria_solo_ha_il_titolo_nell_oggetto():
     oggetto, testo = avvisi.messaggio([(stick("m1", "Bolletta", t="da pagare"), "2027-01-19T09:00")])
-    assert oggetto == "Promemoria: Bolletta"
-    assert "Bolletta (19/01 alle 09:00)" in testo and "da pagare" in testo
+    assert oggetto == "Reminder: Bolletta"
+    assert "Bolletta (19/01 at 09:00)" in testo and "da pagare" in testo
 
 
 def test_tanti_promemoria_una_email_sola():
     voci = [(stick("m1", "Uno"), "2027-01-19T09:00"), (stick("m2", "Due"), "2027-01-20T08:00")]
     oggetto, testo = avvisi.messaggio(voci)
-    assert oggetto == "2 promemoria"
+    assert oggetto == "2 reminders"
     assert "Uno" in testo and "Due" in testo
 
 
 def test_il_link_alla_bacheca_se_c_e():
     _, testo = avvisi.messaggio([(stick("m1", "Uno"), "2027-01-19T09:00")], dove="https://qui.invalid/")
     assert "https://qui.invalid/" in testo
+
+
+def test_l_email_dei_promemoria_e_in_inglese():
+    """L'app nasce in inglese e il salvataggio non dice in che lingua la
+    legge chi l'ha scritta: allora l'email parla la lingua di partenza.
+    L'avviso di spesa no, quello arriva a chi tiene la bacheca."""
+    oggetto, testo = avvisi.messaggio([(stick("m1", "Rent"), "2027-01-19T09:00")],
+                                      dove="https://qui.invalid/")
+    _, tanti = avvisi.messaggio([(stick("m1", "Rent"), "2027-01-19T09:00"),
+                                 (stick("m2", "Gym"), "2027-01-20T08:00")])
+    tutto = oggetto + "\n" + testo + "\n" + tanti
+    for italiana in ("Promemoria", "promemoria", "Era l'ora", "La bacheca", " alle "):
+        assert italiana not in tutto, "{} e' rimasta in italiano".format(italiana)
+    assert "Reminder: Rent" in oggetto
+    assert "This one was due:" in testo and "Your board:" in testo
 
 
 # ---------- il giro intero ----------

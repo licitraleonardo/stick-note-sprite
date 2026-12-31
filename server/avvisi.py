@@ -116,25 +116,39 @@ def da_avvisare(salvataggio, gia, ora):
 
 
 def scritto(segno):
-    """"2027-01-15T09:00" -> "15/01 alle 09:00", per leggerlo in un'email."""
+    """"2027-01-15T09:00" -> "15/01 at 09:00", per leggerlo in un'email.
+
+    L'email e' in inglese, quindi anche l'ora: giorno e mese restano
+    nell'ordine europeo perche' l'orario che la persona ha scritto nella
+    bacheca e' quello, e riordinarlo per il lettore sbagliato confonde
+    piu' di quanto aiuti.
+    """
     t = quando(segno)
-    return t.strftime("%d/%m alle %H:%M") if t else segno
+    return t.strftime("%d/%m at %H:%M") if t else segno
 
 
 def messaggio(voci, dove=""):
-    """Oggetto e corpo. Un'email sola anche se i promemoria sono tanti."""
+    """Oggetto e corpo. Un'email sola anche se i promemoria sono tanti.
+
+    In inglese, come l'app quando la apri la prima volta. Qui dentro non
+    arriva la lingua di chi legge - il salvataggio non la porta - e
+    un'email italiana a chi usa l'app in inglese e' peggio di una
+    inglese a chi la usa in italiano, visto che l'inglese e' la lingua
+    di partenza. L'avviso di spesa, che arriva a chi tiene la bacheca,
+    resta in italiano: vedi allarme.py.
+    """
     uno = len(voci) == 1
-    oggetto = ("Promemoria: " + voci[0][0].get("k", "")) if uno \
-        else "{} promemoria".format(len(voci))
+    oggetto = ("Reminder: " + voci[0][0].get("k", "")) if uno \
+        else "{} reminders".format(len(voci))
     righe = []
     for m, segno in voci:
         righe.append("- {} ({})".format(m.get("k", ""), scritto(segno)))
         if m.get("t"):
             righe.append("  {}".format(m["t"]))
-    corpo = ("Era l'ora di questo:" if uno else "Era l'ora di queste cose:")
+    corpo = ("This one was due:" if uno else "These were due:")
     testo = corpo + "\n\n" + "\n".join(righe)
     if dove:
-        testo += "\n\nLa bacheca: " + dove
+        testo += "\n\nYour board: " + dove
     return oggetto, testo
 
 
