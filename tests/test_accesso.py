@@ -945,3 +945,20 @@ def test_io_dice_chi_trascrive(c, monkeypatch):
     assert c.get("/api/io").json()["voce"] == "Deepgram"
     monkeypatch.setattr(deepgram, "disponibile", lambda: False)
     assert c.get("/api/io").json()["voce"] == "", "senza, non si promette niente"
+
+
+def test_il_pannello_non_usa_i_dialoghi_del_browser():
+    """window.prompt, confirm e alert hanno la faccia di Chrome.
+
+    In mezzo a un'app che si e' disegnata i suoi dialoghi si vedono
+    come un cerotto, e parlano la lingua del browser invece di quella
+    scelta nel menu. Il pannello delle bacheche chiede le cose per
+    conto suo: un campo al posto del nome, il cestino che chiede due
+    volte, e una riga che dice cosa non e' riuscito.
+    """
+    js = (Path(__file__).resolve().parent.parent / "web" / "sincronizza.js").read_text(
+        encoding="utf-8")
+    for brutto in ("window.prompt(", "window.confirm(", "window.alert("):
+        assert brutto not in js, brutto + " e' tornato in sincronizza.js"
+    for parola in ("fatto:", "sicuro:"):
+        assert js.count(parola) >= 2, "manca " + parola + " in una delle due lingue"

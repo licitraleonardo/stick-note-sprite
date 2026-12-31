@@ -263,13 +263,14 @@
           metti("chiudi", {
             voce: parole().chiudi,
             fai: function () {
-              if (!window.confirm(parole().chiudiQ)) return;
-              /* alla porta, ma con la notizia: senza, chi ha appena
-                 cancellato tutto vede la stessa schermata di chi e'
-                 uscito e basta, e resta col dubbio. */
-              fetch("/api/cancella-profilo", {method: "POST"})
-                .then(function () { location.href = "/?addio=1"; })
-                .catch(function () {});
+              chiedi(parole().chiudiQ, parole().chiudi, function () {
+                /* alla porta, ma con la notizia: senza, chi ha appena
+                   cancellato tutto vede la stessa schermata di chi e'
+                   uscito e basta, e resta col dubbio. */
+                fetch("/api/cancella-profilo", {method: "POST"})
+                  .then(function () { location.href = "/?addio=1"; })
+                  .catch(function () {});
+              });
             }
           });
         }
@@ -449,11 +450,50 @@
     document.body.appendChild(fondo);
   }
 
+  /* La domanda prima di una cosa che non si disfa. Una sola, per tutte:
+     chiudere il profilo, staccare Box, buttare una bacheca. Ha la
+     faccia dell'app e la lingua del menu, e soprattutto il "si'" non e'
+     il bottone comodo - chi ci arriva per sbaglio esce premendo invio
+     o Esc, non cancellando l'account. */
+  function chiedi(testo, etichettaSi, poi) {
+    var P = parole();
+    var fondo = document.createElement("div");
+    fondo.id = "sn-chiedi";
+    fondo.innerHTML = '<div class="box"><p class="t"></p>' +
+      '<div class="giu"><button type="button" class="si"></button>' +
+      '<button type="button" class="no"></button></div></div>';
+    fondo.querySelector(".t").textContent = testo;
+    fondo.querySelector(".si").textContent = etichettaSi;
+    fondo.querySelector(".no").textContent = P.annullaQ;
+    function via() {
+      document.removeEventListener("keydown", tasto, true);
+      if (fondo.parentNode) fondo.parentNode.removeChild(fondo);
+    }
+    function tasto(e) {
+      if (e.key === "Escape" || e.key === "Enter") { e.preventDefault(); via(); }
+    }
+    fondo.querySelector(".si").addEventListener("click", function () {
+      via(); poi();
+    });
+    fondo.querySelector(".no").addEventListener("click", via);
+    fondo.addEventListener("click", function (e) { if (e.target === fondo) via(); });
+    document.addEventListener("keydown", tasto, true);
+    stileBacheche();
+    document.body.appendChild(fondo);
+    fondo.querySelector(".no").focus();
+  }
+
   function pannello(lista) {
     var P = parole();
     var fondo = document.createElement("div");
     fondo.id = "sn-bacheche";
+    /* Niente window.prompt, confirm o alert: sono i dialoghi di Chrome,
+       hanno un'altra faccia e un'altra lingua, e in mezzo a questa app
+       si vedono come un cerotto. Il nome si scrive qui dentro, il
+       cestino chiede conferma diventando se stesso due volte, e quello
+       che non riesce lo dice una riga sotto la lista. */
     fondo.innerHTML = '<div class="box"><p class="t"></p><div class="lista"></div>' +
+      '<p class="dice" hidden></p>' +
       '<div class="giu"><button type="button" class="nuova"></button>' +
       '<button type="button" class="via"></button></div></div>';
     fondo.querySelector(".t").textContent = P.bacheche;
@@ -478,21 +518,69 @@
         rin.type = "button"; rin.className = "x"; rin.textContent = "\u270E";
         rin.title = P.rinomina;
         rin.addEventListener("click", function () {
-          var n = window.prompt(P.rinomina, b.nome);
-          if (n === null) return;
-          cambia({fai: "rinomina", id: b.id, nome: n});
+          scrivi(riga, apri, b.nome, function (n) {
+            if (n && n !== b.nome) cambia({fai: "rinomina", id: b.id, nome: n});
+            else pannelloDaCapo();
+          });
         });
         var but = document.createElement("button");
         but.type = "button"; but.className = "x"; but.textContent = "\u00d7";
         but.title = P.buttaBacheca;
+        /* Il primo clic chiede, il secondo butta. Dopo quattro secondi
+           senza risposta torna com'era: una domanda lasciata a meta'
+           non deve restare armata sullo schermo. */
+        var armato = 0;
         but.addEventListener("click", function () {
-          if (!window.confirm(P.buttaQ.replace("{}", b.nome))) return;
-          cambia({fai: "butta", id: b.id}, b.id === SPAZIO);
+          if (armato) {
+            window.clearTimeout(armato); armato = 0;
+            cambia({fai: "butta", id: b.id}, b.id === SPAZIO);
+            return;
+          }
+          but.textContent = "\u00d7?";
+          but.classList.add("ar");
+          dillo(P.buttaQ.replace("{}", b.nome) + " " + P.sicuro);
+          armato = window.setTimeout(function () {
+            armato = 0; but.textContent = "\u00d7";
+            but.classList.remove("ar"); dillo("");
+          }, 4000);
         });
         riga.appendChild(rin); riga.appendChild(but);
       }
       dentro.appendChild(riga);
     });
+
+    function dillo(t) {
+      var r = fondo.querySelector(".dice");
+      r.textContent = t || "";
+      r.hidden = !t;
+    }
+
+    function pannelloDaCapo() {
+      if (fondo.parentNode) fondo.parentNode.removeChild(fondo);
+      pannello(lista);
+    }
+
+    function scrivi(riga, quale, valore, poi) {
+      /* Un campo al posto del nome: Invio conferma, Esc lascia stare.
+         Il bottone accanto serve a chi col mouse non preme Invio. */
+      if (quale) quale.hidden = true;
+      var i = document.createElement("input");
+      i.type = "text"; i.className = "cmp"; i.value = valore || "";
+      i.placeholder = P.comeSiChiama;
+      var ok = document.createElement("button");
+      ok.type = "button"; ok.className = "x ok"; ok.textContent = "\u2713";
+      ok.title = P.fatto;
+      function chiudiCampo(v) { poi(v); }
+      i.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") { e.preventDefault(); chiudiCampo(i.value.trim()); }
+        if (e.key === "Escape") { e.preventDefault(); chiudiCampo(null); }
+      });
+      ok.addEventListener("click", function () { chiudiCampo(i.value.trim()); });
+      riga.insertBefore(i, riga.firstChild);
+      riga.insertBefore(ok, i.nextSibling);
+      i.focus();
+      i.select();
+    }
 
     function cambia(corpo, tornaACasa) {
       fetch("/api/bacheche", {
@@ -500,17 +588,22 @@
         body: JSON.stringify(corpo)
       }).then(function (r) { return r.json().then(function (d) { return {r: r, d: d}; }); })
         .then(function (x) {
-          if (!x.r.ok) { window.alert(x.d && x.d.detail || P.nonRiesco); return; }
+          if (!x.r.ok) { dillo(x.d && x.d.detail || P.nonRiesco); return; }
           if (corpo.fai === "nuova" && x.d.fatto) { vai(x.d.fatto.id); return; }
           if (tornaACasa) { vai(""); return; }
           location.reload();
-        }).catch(function () { window.alert(P.nonRiesco); });
+        }).catch(function () { dillo(P.nonRiesco); });
     }
 
     fondo.querySelector(".nuova").addEventListener("click", function () {
-      var n = window.prompt(P.comeSiChiama, "");
-      if (n === null) return;
-      cambia({fai: "nuova", nome: n});
+      var riga = document.createElement("div");
+      riga.className = "r nuovaR";
+      dentro.appendChild(riga);
+      scrivi(riga, null, "", function (n) {
+        if (n) cambia({fai: "nuova", nome: n});
+        else pannelloDaCapo();
+      });
+      riga.scrollIntoView({block: "nearest"});
     });
     function chiudi() { if (fondo.parentNode) fondo.parentNode.removeChild(fondo); }
     fondo.querySelector(".via").addEventListener("click", chiudi);
@@ -524,7 +617,7 @@
     var st = document.createElement("style");
     st.id = "sn-bacheche-stile";
     st.textContent =
-      "#sn-bacheche,#sn-io{position:fixed;inset:0;z-index:95;display:grid;place-items:center;" +
+      "#sn-bacheche,#sn-io,#sn-chiedi{position:fixed;inset:0;z-index:95;display:grid;place-items:center;" +
       "padding:20px;background:rgba(0,0,0,.4)}" +
       "#sn-io .chi{display:flex;align-items:center;gap:13px;padding:2px 0 4px}" +
       "#sn-io .faccia{width:52px;height:52px;border-radius:50%;flex:none;object-fit:cover;" +
@@ -532,7 +625,7 @@
       "#sn-io .dati{min-width:0}" +
       "#sn-io .n{font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
       "#sn-io .e{opacity:.75;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
-      "#sn-bacheche .box,#sn-io .box{background:var(--chip,#fff);color:var(--fg,#23211C);border-radius:14px;" +
+      "#sn-bacheche .box,#sn-io .box,#sn-chiedi .box{background:var(--chip,#fff);color:var(--fg,#23211C);border-radius:14px;" +
       "border:1px solid var(--line,#DDD8CC);padding:16px;width:min(92vw,380px);" +
       "box-shadow:var(--pop-shadow,0 10px 40px rgba(0,0,0,.3));font:14px/1.4 inherit}" +
       "#sn-bacheche .t,#sn-io .t{margin:0 0 10px;font-weight:600}" +
@@ -546,7 +639,17 @@
       "#sn-bacheche .x{border:0;background:transparent;color:inherit;cursor:pointer;" +
       "opacity:.55;padding:6px 7px;font-size:14px;line-height:1}" +
       "#sn-bacheche .x:hover{opacity:1}" +
-      "#sn-bacheche .giu,#sn-io .giu{display:flex;justify-content:space-between;gap:8px;" +
+      /* Il campo prende il posto del nome e ha la stessa riga, cosi'
+         quando compare non salta niente. Il rosso e' solo sul cestino
+         gia' chiesto una volta, e funziona su tutti e due i temi. */
+      "#sn-bacheche .cmp{flex:1;min-width:0;border:1px solid var(--bordo,rgba(128,128,128,.45));" +
+      "border-radius:8px;background:transparent;color:inherit;font:inherit;padding:7px 9px}" +
+      "#sn-bacheche .cmp:focus{outline:2px solid var(--acc,#8a7fd4);outline-offset:1px}" +
+      "#sn-bacheche .x.ar{opacity:1;color:#d0493b;font-weight:700}" +
+      "#sn-bacheche .dice{margin:8px 2px 0;font-size:13px;opacity:.85}" +
+      "#sn-chiedi .t{margin:0 0 14px;max-width:34em}" +
+      "#sn-chiedi .si{opacity:.8}" +
+      "#sn-bacheche .giu,#sn-io .giu,#sn-chiedi .giu{display:flex;justify-content:space-between;gap:8px;" +
       "margin-top:12px}" +
       "#sn-bacheche .nuova{border:0;border-radius:9px;padding:8px 13px;cursor:pointer;font:inherit;" +
       "font-weight:600;background:var(--fg,#23211C);color:var(--bg,#F4F2EC)}" +
@@ -567,6 +670,8 @@
                   + "entrare. Non si torna indietro.",
          bacheche: "Le mie bacheche", nuovaBacheca: "Bacheca nuova",
          comeSiChiama: "Come si chiama?", rinomina: "Cambia nome",
+         fatto: "Fatto", sicuro: "Sicuro? Non si torna indietro",
+         annullaQ: "Lascia stare", stacca: "Stacca",
          buttaBacheca: "Butta questa bacheca",
          buttaQ: "Via «{}» e tutto quello che c'e' dentro. Non si torna indietro.",
          chiudiPannello: "Chiudi", nonRiesco: "Non ci riesco, riprova",
@@ -588,6 +693,8 @@
                   + "able to sign in again. This cannot be undone.",
          bacheche: "My boards", nuovaBacheca: "New board",
          comeSiChiama: "What is it called?", rinomina: "Rename",
+         fatto: "Done", sicuro: "Sure? This cannot be undone",
+         annullaQ: "Never mind", stacca: "Disconnect",
          buttaBacheca: "Delete this board",
          buttaQ: "\u00ab{}\u00bb and everything in it. This cannot be undone.",
          chiudiPannello: "Close", nonRiesco: "Cannot do that, try again",
@@ -643,10 +750,11 @@
           ck: (mio && !scaduto) ? true : undefined,
           fai: function () {
             if (!mio || scaduto) { location.href = "/api/box/collega"; return; }
-            if (!window.confirm(P.staccaQ)) return;
-            fetch("/api/box/stacca", {method: "POST"})
-              .then(function () { location.reload(); })
-              .catch(function () {});
+            chiedi(P.staccaQ, P.stacca, function () {
+              fetch("/api/box/stacca", {method: "POST"})
+                .then(function () { location.reload(); })
+                .catch(function () {});
+            });
           }
         });
       }).catch(function () {});
