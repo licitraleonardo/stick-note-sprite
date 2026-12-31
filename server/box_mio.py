@@ -43,7 +43,10 @@ def acceso():
     l'indirizzo di ritorno sia registrato nella console di Box, e
     quella pagina si salva solo con un account developer - su un
     account normale il salvataggio viene rifiutato senza dire
-    perche'. Finche' non lo e', il giro finisce su
+    perche': il campo accetta l'indirizzo, Save si accende, Save
+    riesce, e dopo un ricaricamento l'indirizzo non c'e' piu'.
+    L'account developer non si paga, che la parola "plan" nasconde
+    bene: account.box.com/signup/developer. Finche' non lo e', il giro finisce su
     "redirect_uri_mismatch" e la persona vede una pagina di errore
     di Box dopo aver premuto un pulsante nostro.
     Quindi un interruttore a parte, spento di suo: chi monta questa

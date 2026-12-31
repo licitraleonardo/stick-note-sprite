@@ -165,15 +165,22 @@ reranking (`/rerank`) go through; every data-plane call — `/vectors/upsert`,
 `403 endpoint is not supported by the Pinecone connector`, because the vectors
 of an index live on a per-index host the connector does not reach.
 
-**Box comes in two ways, and only one of them works.** The connector above is the
+**Box comes in two ways, and both of them work.** The connector above is the
 Sprite's own: it reads the host's folder, needs nothing from the visitor, and is
-what the example board was built from. There is also code for *your* Box — sign in
-with Box, and the agent reads your folder instead — and that one is switched off
-(`BOX_PER_UTENTE`). Box's developer console refuses to save a redirect URI on an
-account without a developer plan, so the round trip ends on
-`redirect_uri_mismatch` after the visitor has pressed a button of ours. The menu
-entry stays hidden until someone with that plan registers the address and turns
-the switch on.
+what the example board was built from. The other one is *your* Box — sign in with
+Box, and the agent reads your folder instead, the tokens kept encrypted beside
+your board.
+
+That second one spent a day switched off, and the reason is worth writing down.
+Box's developer console refuses to save a redirect URI on an account without a
+developer plan, and refuses it *in silence*: the field accepts the address, Save
+lights up, Save succeeds, and after a reload the address is gone. So the round
+trip ended on `redirect_uri_mismatch` after the visitor had pressed a button of
+ours. The fix costs nothing — a Box *developer account* is free, which the word
+"plan" hides well. Register the address there, turn `BOX_PER_UTENTE` on, and the
+menu entry appears. The consent screen asks to read and download; the app is
+registered as a *User* app, so, in Box's own words, data stays in each user's Box
+account.
 
 So the vectors sit on the Sprite's own disk, and search runs in two stages:
 cosine picks a wide shortlist locally, then Pinecone's reranker reads query and
