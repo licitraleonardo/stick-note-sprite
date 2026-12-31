@@ -190,6 +190,17 @@ sign in, open *Upload and summarize*, and where the *From Box* chip used to sit
 you get **Connect your Box** instead. The id of a file you were never shown
 doesn't help either — the download refuses the same way the listing does.
 
+There is a second Sprite, and it only points here. This one is called
+`sticknote` because the first one was called `bacheca` — Italian for board —
+from before the project had an English name, and a Sprite's name is its
+address: no rename, only `fly sprites fork --name`. The old address was a 301,
+which browsers keep, so anyone who had been there still arrives at the old
+Sprite without asking the registrar again. Switching it off would hand them an
+error; leaving it running would hand them a second live copy whose data drifts
+from this one, which is worse because nobody notices. So it stays up with
+`TRASLOCATO_A` set and does nothing but 307 everything here — path and query
+intact, and not a 301, since one of those is what caused this.
+
 One thing OAuth cannot do, and a smaller thing that stands in for it: there is
 no way to point Box at an account. The authorize endpoint takes five parameters
 and none of them is a login hint, so the consent is given by whoever the browser

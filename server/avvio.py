@@ -62,6 +62,30 @@ app = crea_app(
 )
 promemoria.applica()        # anche una cosa da fare merita il suo stick
 
+
+@app.middleware("http")
+async def _traslocato(request, call_next):
+    """Se questo Sprite ha traslocato, manda tutto al suo posto nuovo.
+
+    Uno Sprite non si rinomina: si fa un fork con il nome giusto e si
+    sposta il dominio. Solo che l'inoltro di prima era un 301, e un 301
+    i browser se lo tengono: chi era gia' passato di qua continua ad
+    arrivare al vecchio indirizzo senza nemmeno chiedere al registrar.
+    Spegnere il vecchio gli darebbe un errore; lasciarlo acceso gli da'
+    una seconda copia viva dell'app, con i dati che da quel momento
+    divergono - che e' peggio, perche' nessuno se ne accorge.
+
+    Quindi il vecchio resta in piedi e non fa altro che indicare il
+    nuovo. 307 e non 301: di 301 ne abbiamo gia' uno di troppo.
+    """
+    dove = conf.valore("TRASLOCATO_A")
+    if dove:
+        meta = dove.rstrip("/") + request.url.path
+        if request.url.query:
+            meta += "?" + request.url.query
+        return RedirectResponse(meta, status_code=307)
+    return await call_next(request)
+
 # Il conto sta su disco (archivio_quota, qui sopra): lo Sprite si addormenta,
 # e un tetto che riparte a ogni risveglio non e' un tetto. Quanto si e' gia'
 # speso oggi lo si rilegge da li', per dirlo nel log all'avvio.
