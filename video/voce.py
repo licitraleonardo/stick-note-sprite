@@ -76,9 +76,8 @@ BATTUTE = [
      "And one account holds many boards. Work, a course, a case. "
      "They never see each other."),
     ("7-sprite",
-     "All of it lives on one Fly Sprite. Five connectors, one disk, "
-     "no servers of mine. WorkOS at the door, "
-     "and an email when something is due."),
+     "All of it lives on one Fly Sprite. Five connectors, "
+     "one disk, no servers of mine."),
     ("8-chiusura",
      "Stick Note. sticknote dot fyi."),
 ]

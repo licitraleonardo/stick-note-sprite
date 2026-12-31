@@ -504,21 +504,30 @@ def s6c_bacheche(pg, c):
 
 
 def s7_sprite(pg, c):
-    """Il terminale. Non e' l'app: e' una pagina che stampa quello che
-    lo Sprite ha detto davvero - i cinque connettori, il comando che
-    pubblica, il disco, i numeri della demo. L'output vero di
-    "sprite-env service list" non c'e' e non ci sara': dentro ci sono
-    il token e un indirizzo."""
+    """Dove gira, detto a voce sopra la bacheca.
+
+    Qui c'era il terminale dello Sprite: i connettori, il comando che
+    pubblica, e i numeri di chi stava usando la demo. Quei numeri in un
+    video pubblico non ci vanno, e il resto e' roba di dietro le quinte
+    che in un video dell'app non interessa a nessuno. Resta la frase,
+    sopra la bacheca che si allarga e torna.
+    """
     c.via()
-    pg.wait_for_timeout(9500)      # l'animazione si scrive da sola
+    pg.wait_for_timeout(900)
+    pg.click("#zoomOut")
+    pg.wait_for_timeout(1200)
+    pg.click("#zoomOut")
+    pg.wait_for_timeout(2300)
+    pg.click("#zoomIn")
+    pg.wait_for_timeout(1300)
+    pg.click("#zoomIn")
+    pg.wait_for_timeout(1100)
     c.stop()
 
 
 # Chi non guarda l'app guarda una pagina sua.
 NUOVA = "?b=be54be1c1&lingua=en"      # la bacheca nata nella scena 1b
-PAGINA = {"7-sprite": "file:///" + os.path.join(QUI, "demo", "terminale.html")
-                      .replace("\\", "/"),
-          # Le due scene dopo l'onboarding stanno sulla bacheca appena
+PAGINA = {# Le due scene dopo l'onboarding stanno sulla bacheca appena
           # nata: e' la stessa storia, e la lavagna parla di quella.
           "1c-stick": SITO + "/" + NUOVA,
           "4b-foto": SITO + "/" + NUOVA}
