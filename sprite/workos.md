@@ -8,13 +8,20 @@ e' gratis e senza limiti sul numero di utenti.
 
 | Cosa | Valore |
 |---|---|
-| Redirect URI | `https://bacheca-b3jwt.sprites.app/api/entra/torna` |
-| Sign-out URI | `https://bacheca-b3jwt.sprites.app/api/entra` (predefinito) |
-| Sign-out URI | `https://bacheca-b3jwt.sprites.app` |
+| Redirect URI | `https://sticknote-b3jwt.sprites.app/api/entra/torna` |
+| Sign-out URI | `https://sticknote-b3jwt.sprites.app/api/entra` |
+| Sign-out URI | `https://sticknote-b3jwt.sprites.app` |
 
-Il primo Sign-out URI e' quello che il codice passa come `return_to`
-uscendo, ed e' anche il predefinito. WorkOS rimanda solo dove e' stato
-dichiarato prima: se manca, l'uscita fallisce invece di tornare.
+Il Sign-out URI che finisce in `/api/entra` e' quello che il codice passa
+come `return_to` uscendo. WorkOS rimanda solo dove e' stato dichiarato
+prima: se manca, l'uscita fallisce invece di tornare.
+
+Ce ne sono altri tre con `bacheca-` al posto di `sticknote-`, e il
+predefinito e' ancora uno di quelli. Sono del primo Sprite, che si
+chiamava `bacheca` perche' nasceva prima del nome del progetto: lo
+Sprite di oggi e' il suo fork e il vecchio resta in piedi finche' il
+giro nuovo non e' provato. Quando sparisce, via anche quelli, e il
+predefinito passa a `https://sticknote-b3jwt.sprites.app`.
 
 ## Branding (Branding -> AuthKit)
 
