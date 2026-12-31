@@ -34,9 +34,9 @@ from fastapi.responses import (HTMLResponse, JSONResponse,            # noqa: E4
                                RedirectResponse, Response)
 from fastapi.staticfiles import StaticFiles                          # noqa: E402
 
-from . import (agente, avvisi, bacheca, bacheche, box, consumi, conta,  # noqa: E402
-               copia, deepgram, box_mio, detta, benvenuto, pinecone, profilo,
-               promemoria, resend, ricerca, sessione, vista, workos)
+from . import (agente, allarme, avvisi, bacheca, bacheche, box, consumi,  # noqa: E402
+               conta, copia, deepgram, box_mio, detta, benvenuto, pinecone,
+               profilo, promemoria, resend, ricerca, sessione, vista, workos)
 
 # trascrivi= e' un parametro che crea_app ha sempre avuto, nato per i test:
 # qui ci passiamo Deepgram e il sottomodulo non se ne accorge nemmeno.
@@ -553,9 +553,9 @@ async def prepara_vista(request: Request):
     except vista.NonSiPuo as e:
         raise HTTPException(422, str(e))
     except claude.ErroreModello as e:
-        q.segna_spesa(getattr(e, "costo", 0.0) or 0.0)
+        segna_spesa(q, getattr(e, "costo", 0.0) or 0.0)
         raise HTTPException(502, "l'agente non ce l'ha fatta: {}".format(e))
-    q.segna_spesa(costo)
+    segna_spesa(q, costo)
     return {"vista": fatta, "costo": costo, "rev": rev}
 
 
@@ -579,6 +579,20 @@ def quanto(request: Request):
                       "in_tutto": q.totale(t)} for t in TIPI},
         "spesa": {"oggi": q.spesa_oggi(), "tetto": config_tetto(), "finita": finita},
     }
+
+
+def segna_spesa(q, costo):
+    """Segna quanto e' costata una chiamata, e se serve suona la campanella.
+
+    Le tre chiamate a segna_spesa passano tutte di qui: un avviso che
+    qualcuno si dimentica di chiamare non avvisa. L'email non puo' far
+    cadere la richiesta che l'ha svegliata, quindi qui non esce niente.
+    """
+    q.segna_spesa(costo or 0.0)
+    try:
+        allarme.controlla(q.spesa_oggi(), config_tetto())
+    except Exception:
+        traceback.print_exc()
 
 
 def config_tetto():
@@ -868,7 +882,7 @@ def avvia_giro(corpo: dict = Body(default={})):
             # Si segna quello che il giro dice di aver speso. Se il giro muore
             # a meta', quel numero non c'e' e la spesa gia' fatta si perde:
             # meglio di adesso, che la perde sempre.
-            q.segna_spesa(esito.get("costo") or 0)
+            segna_spesa(q, esito.get("costo") or 0)
             _giro["ultimo"] = esito
             _giro["errore"] = None
         except Exception as e:
