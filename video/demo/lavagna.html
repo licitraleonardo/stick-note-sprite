@@ -1,0 +1,47 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>lavagna</title>
+<!-- La "foto" della lavagna per la scena della vista da immagine.
+     Non e' una lavagna vera perche' non ne ho una: e' materiale di
+     scena, come il PDF degli appunti. Nessun nome di persone o di
+     studi: date, cose da fare, e un gruppo di studio inventato. -->
+<style>
+  html, body { margin: 0; }
+  body { width: 1400px; height: 1000px; background: #1d2a24;
+         font-family: "Ink Free", "Segoe Script", "Comic Sans MS", cursive;
+         color: #e9f2ec; position: relative; overflow: hidden; }
+  .luce { position: absolute; inset: 0;
+          background: radial-gradient(120% 80% at 30% 20%,
+                      rgba(255,255,255,.10), rgba(0,0,0,.35) 70%); }
+  .cor { position: absolute; inset: 0; border: 26px solid #6b5436;
+         border-radius: 6px; box-shadow: inset 0 0 60px rgba(0,0,0,.5); }
+  .roba { position: absolute; inset: 70px 80px; }
+  h1 { font-size: 58px; margin: 0 0 6px; text-decoration: underline;
+       text-decoration-thickness: 3px; text-underline-offset: 10px; }
+  .riga { font-size: 34px; margin: 16px 0; }
+  .col { position: absolute; top: 150px; }
+  .a { left: 0; width: 620px; }
+  .b { left: 700px; width: 560px; }
+  .q { font-size: 30px; opacity: .92; }
+  .box2 { border: 3px solid #e9f2ec; border-radius: 10px; padding: 12px 16px;
+          display: inline-block; margin-top: 10px; font-size: 30px; }
+  .freccia { font-size: 40px; }
+</style>
+<div class="luce"></div><div class="cor"></div>
+<div class="roba">
+  <h1>Moot court &mdash; run-up</h1>
+  <div class="col a">
+    <div class="riga">Fri &mdash; pick the side, read the record</div>
+    <div class="riga">Mon &mdash; first draft of the brief</div>
+    <div class="riga">Wed &mdash; swap drafts, tear them apart</div>
+    <div class="riga">Fri &mdash; oral run, 10 min each</div>
+    <div class="box2">Hand in: 2 weeks from Monday</div>
+  </div>
+  <div class="col b">
+    <div class="riga q">Still open:</div>
+    <div class="riga q">&mdash; standing, do we even have it?</div>
+    <div class="riga q">&mdash; two cases cut against us <span class="freccia">&rarr;</span> distinguish</div>
+    <div class="riga q">&mdash; who does rebuttal</div>
+    <div class="riga q">&mdash; book a room with a projector</div>
+  </div>
+</div>

@@ -24,6 +24,17 @@ BATTUTE = [
     ("1-cose",
      "This is a board of sticky notes. It is one HTML file. "
      "No framework, no build, no database. Everything you see here works offline."),
+    # Le sei cose che il video corto non faceva vedere: come si parte,
+    # come si scrive uno stick a mano, le viste fatte da zero, la
+    # grafica, una vista da una foto, e piu' bacheche sotto lo stesso
+    # account. Sono le cose che uno fa il primo giorno.
+    ("1b-inizio",
+     "It starts empty. You say what the board is for, in your own words, "
+     "and the agent lays out the first one: groups, categories, "
+     "a few notes to push around."),
+    ("1c-stick",
+     "A note you write yourself takes one line. Or you say it in plain "
+     "words, and it comes back as a stick - in drafts, until you accept it."),
     ("2-il-buco",
      "What it could not do is read. "
      "So I gave it an agent, and the agent a Box folder."),
@@ -37,6 +48,10 @@ BATTUTE = [
      "Box hands them to the Sprite. A messy PDF comes back as five notes "
      "you would have written yourself, and the voice memo lying next to it "
      "goes through Deepgram on the way in."),
+    ("4b-foto",
+     "The same works with a photo. A whiteboard at the end of a meeting, "
+     "a line saying what you want out of it, and the board has a view "
+     "of its own."),
     ("5-ricerca",
      "Search is by meaning, not by spelling. I ask for something said "
      "in a panic, and it finds a note titled excited utterance. "
@@ -49,6 +64,13 @@ BATTUTE = [
      "and lays the others around it. It can only name notes that already "
      "exist, and the places are worked out on the server, "
      "so nothing ever lands on top of anything else."),
+    ("6b-mano",
+     "Views are yours too. Make an empty one, drop in what you want, "
+     "zoom out to see the lot, make the one that matters big. "
+     "Every view remembers where things were."),
+    ("6c-bacheche",
+     "And one account holds many boards. Work, a course, a case. "
+     "They never see each other."),
     ("7-sprite",
      "All of it lives on one Fly Sprite. Five connectors, one disk, "
      "no servers of mine. WorkOS at the door, "

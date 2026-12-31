@@ -962,3 +962,18 @@ def test_il_pannello_non_usa_i_dialoghi_del_browser():
         assert brutto not in js, brutto + " e' tornato in sincronizza.js"
     for parola in ("fatto:", "sicuro:"):
         assert js.count(parola) >= 2, "manca " + parola + " in una delle due lingue"
+
+
+def test_la_pagina_dice_in_che_lingua_nasce_la_bacheca():
+    """L'onboarding del server risponde in italiano anche a chi scrive
+    in inglese: il prompt lo dice, ma sta in mezzo a pagine italiane.
+
+    Il prompt e' nel sottomodulo e non si tocca. La lingua scelta nel
+    menu la sa solo la pagina, quindi e' la pagina a scriverla in
+    fondo alla descrizione, in tutte e due le lingue.
+    """
+    js = (Path(__file__).resolve().parent.parent / "web" / "sincronizza.js").read_text(
+        encoding="utf-8")
+    assert "/api/onboarding" in js
+    assert "Write the board in English." in js
+    assert "Scrivi la bacheca in italiano." in js

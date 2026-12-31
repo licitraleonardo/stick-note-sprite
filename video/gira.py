@@ -346,6 +346,151 @@ def s3_box(pg, c):
     c.stop()
 
 
+def s1b_inizio(pg, c):
+    """Il primo avvio: una bacheca nuova si presenta da sola.
+
+    L'onboarding non e' un comando del menu - a bacheca vuota l'agente
+    si fa avanti e chiede a cosa serve. Qui si vede nascere: nome,
+    "Study", due righe, e la bacheca c'e'.
+    """
+    c.via()
+    pg.wait_for_timeout(900)
+    pg.click("#menuBtn")
+    pg.wait_for_timeout(900)
+    pg.get_by_role("button", name="My boards", exact=False).first.click()
+    pg.wait_for_timeout(1300)
+    pg.get_by_role("button", name="New board", exact=True).click()
+    pg.wait_for_timeout(900)
+    pg.locator("#sn-bacheche input.cmp").type("Moot court", delay=70)
+    pg.wait_for_timeout(600)
+    pg.keyboard.press("Enter")
+    c.stop()                                  # la bacheca si crea
+
+    pg.get_by_role("button", name="Make my board", exact=True).wait_for(timeout=60000)
+    pg.wait_for_timeout(900)
+    c.via()
+    pg.wait_for_timeout(1200)
+    pg.get_by_role("button", name="Study", exact=True).click()
+    pg.wait_for_timeout(900)
+    pg.locator("#ob textarea, textarea:visible").first.type(
+        "Second year law. Moot court in three weeks, and classes on top.",
+        delay=26)
+    pg.wait_for_timeout(1000)
+    pg.get_by_role("button", name="Make my board", exact=True).click()
+    pg.wait_for_timeout(1500)
+    c.stop()                                  # l'agente lavora
+
+    pg.wait_for_selector("#grid article.card", timeout=240000)
+    pg.wait_for_timeout(2500)
+    c.via()
+    pg.wait_for_timeout(3200)
+    c.stop()
+
+
+def s1c_stick(pg, c):
+    """Uno stick scritto a mano, e uno detto in parole."""
+    c.via()
+    pg.wait_for_timeout(800)
+    pg.click("button.add")
+    pg.wait_for_timeout(1100)
+    pg.locator("#fk").type("Book a room with a projector", delay=36)
+    pg.wait_for_timeout(500)
+    pg.locator("#ft").type("For the oral run on Friday.", delay=30)
+    pg.wait_for_timeout(700)
+    pg.locator("#fwrap button.primary").click()
+    pg.wait_for_timeout(2200)
+
+    pg.click("#notaBtn")
+    pg.wait_for_timeout(1100)
+    pg.locator("#nota textarea").type(
+        "ask the tutor whether we can swap the oral run to thursday",
+        delay=30)
+    pg.wait_for_timeout(800)
+    c.stop()                                  # l'agente scrive lo stick
+
+    pg.get_by_role("button", name="Make it", exact=True).click()
+    pg.wait_for_timeout(1000)
+    pg.wait_for_timeout(12000)
+    c.via()
+    pg.wait_for_timeout(3000)
+    c.stop()
+
+
+def s4b_foto(pg, c):
+    """Una foto di lavagna e una riga: esce una vista."""
+    foto = os.path.join(QUI, "demo", "lavagna.jpg")
+    c.via()
+    pg.wait_for_timeout(800)
+    pg.click("#sumBtn")
+    pg.wait_for_timeout(1300)
+    pg.locator("#fwrap input[type=file], input[type=file]").first.set_input_files(foto)
+    pg.wait_for_timeout(2200)
+    pg.locator("textarea:visible").first.type(
+        "make me a view for the moot court run-up", delay=32)
+    pg.wait_for_timeout(900)
+    pg.locator("#sOk").check()
+    pg.wait_for_timeout(700)
+    pg.get_by_role("button", name="Summarize", exact=True).click()
+    pg.wait_for_timeout(1200)
+    c.stop()                                  # legge la foto
+
+    pg.get_by_role("button", name="Add to what I have", exact=True).wait_for(
+        timeout=240000)
+    pg.wait_for_timeout(700)
+    c.via()
+    pg.wait_for_timeout(2400)
+    pg.get_by_role("button", name="Add to what I have", exact=True).click()
+    pg.wait_for_timeout(3500)
+    c.stop()
+
+
+def s6b_mano(pg, c):
+    """Le viste a mano: una vuota, lo zoom, uno stick grande."""
+    c.via()
+    pg.wait_for_timeout(800)
+    pg.click("#viewBtn")
+    pg.wait_for_timeout(1000)
+    pg.locator("button.vnew:not(.vmag)").first.click()
+    pg.wait_for_timeout(1600)
+    carte = pg.locator("#grid article.card")
+    if carte.count():
+        dentro_lo_schermo(pg, carte.first)
+        carte.first.hover()
+        pg.wait_for_timeout(700)
+    pg.click("#zoomOut")
+    pg.wait_for_timeout(900)
+    pg.click("#zoomOut")
+    pg.wait_for_timeout(1400)
+    pg.click("#zoomIn")
+    pg.wait_for_timeout(1200)
+    if carte.count():
+        grande = carte.first.locator("button[title], .fbtn").last
+        if grande.count():
+            grande.click()
+            pg.wait_for_timeout(2000)
+    pg.wait_for_timeout(1200)
+    c.stop()
+
+
+def s6c_bacheche(pg, c):
+    """Due bacheche sotto lo stesso account, e il passaggio."""
+    c.via()
+    pg.wait_for_timeout(800)
+    pg.click("#menuBtn")
+    pg.wait_for_timeout(900)
+    pg.get_by_role("button", name="My boards", exact=False).first.click()
+    pg.wait_for_timeout(1800)
+    altra = pg.locator("#sn-bacheche .r:not(.qui) button.nm").first
+    altra.click()
+    pg.wait_for_timeout(1500)
+    c.stop()
+    pg.wait_for_selector("#grid", timeout=60000)
+    pg.wait_for_timeout(2500)
+    c.via()
+    pg.wait_for_timeout(2600)
+    c.stop()
+
+
 def s7_sprite(pg, c):
     """Il terminale. Non e' l'app: e' una pagina che stampa quello che
     lo Sprite ha detto davvero - i cinque connettori, il comando che
@@ -362,6 +507,11 @@ PAGINA = {"7-sprite": "file:///" + os.path.join(QUI, "demo", "terminale.html")
                       .replace("\\", "/")}
 
 SCENE = {"1": ("1-cose", s1_cose, None),
+         "1b": ("1b-inizio", s1b_inizio, None),
+         "1c": ("1c-stick", s1c_stick, None),
+         "4b": ("4b-foto", s4b_foto, None),
+         "6b": ("6b-mano", s6b_mano, None),
+         "6c": ("6c-bacheche", s6c_bacheche, None),
          "2": ("2-il-buco", s2_il_buco, None),
          "3": ("3-box", s3_box, None),
          "7": ("7-sprite", s7_sprite, None),

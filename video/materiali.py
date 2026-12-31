@@ -34,6 +34,26 @@ DETTATO = ("en-GB-RyanNeural",
            "before someone else takes it.")
 
 
+def lavagna():
+    """La "foto" della lavagna, per la vista fatta da un'immagine.
+
+    Stesso mestiere del PDF: non ho una lavagna vera da fotografare,
+    quindi la disegno e la stampo. Esce un JPEG, non un PNG: quello
+    che si carica li' dentro e' una foto, e deve pesare come una foto.
+    """
+    from playwright.sync_api import sync_playwright
+    dentro = "file:///" + os.path.join(QUI, "demo", "lavagna.html").replace("\\", "/")
+    fuori = os.path.join(FUORI, "lavagna.jpg")
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        pg = b.new_page(viewport={"width": 1400, "height": 1000})
+        pg.goto(dentro, wait_until="networkidle")
+        pg.wait_for_timeout(500)
+        pg.screenshot(path=fuori, type="jpeg", quality=86)
+        b.close()
+    return fuori
+
+
 def pdf():
     """L'HTML stampato da Chromium: Playwright ce l'ha gia' dentro."""
     from playwright.sync_api import sync_playwright
@@ -70,6 +90,10 @@ def dura(f):
 def main():
     os.makedirs(FUORI, exist_ok=True)
     f = pdf()
+    print("{:18} {:5.0f} KB".format(os.path.basename(f),
+                                    os.path.getsize(f) / 1024.0))
+
+    f = lavagna()
     print("{:18} {:5.0f} KB".format(os.path.basename(f),
                                     os.path.getsize(f) / 1024.0))
 

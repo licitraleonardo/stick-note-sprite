@@ -713,6 +713,46 @@
   /* Si guarda al momento di scrivere, non adesso: questo file gira prima
      dell'app, e la lingua sull'<html> la scrive l'app. Letta troppo presto
      sarebbe sempre quella scritta a mano nella pagina. */
+  /* La lingua della bacheca che nasce.
+
+     L'onboarding del server risponde in italiano anche a chi gli
+     scrive in inglese: il prompt dice "scrivi nella lingua in cui ti
+     ha scritto l'utente", ma e' una riga in mezzo a pagine di
+     istruzioni italiane, e il modello segue quelle. Il prompt sta nel
+     sottomodulo e non si tocca; la lingua pero' la sa la pagina, non
+     il server - e' quella scelta nel menu, non quella del browser.
+     Quindi la diciamo noi, in fondo alla descrizione, con le parole
+     che l'utente userebbe. */
+  function lingua() {
+    return document.documentElement.getAttribute("lang") === "it" ? "it" : "en";
+  }
+
+  var CHIEDI_LINGUA = {
+    it: "Scrivi la bacheca in italiano.",
+    en: "Write the board in English."
+  };
+
+  (function diciLaLingua() {
+    var vero = window.fetch;
+    if (!vero) return;
+    window.fetch = function (dove, come) {
+      var u = typeof dove === "string" ? dove : (dove && dove.url) || "";
+      if (u.indexOf("/api/onboarding") >= 0 && come && typeof come.body === "string") {
+        try {
+          var c = JSON.parse(come.body);
+          if (c && typeof c.descrizione === "string") {
+            c.descrizione = (c.descrizione + "\n\n" + CHIEDI_LINGUA[lingua()]).trim();
+            var altro = {};
+            for (var k in come) { if (come.hasOwnProperty(k)) altro[k] = come[k]; }
+            altro.body = JSON.stringify(c);
+            come = altro;
+          }
+        } catch (e) {}
+      }
+      return vero.call(this, dove, come);
+    };
+  })();
+
   function parole(){
     return DETTO[document.documentElement.getAttribute("lang") === "it" ? "it" : "en"];
   }
