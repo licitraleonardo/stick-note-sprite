@@ -224,6 +224,22 @@ note together and puts them in order. That second stage is the one that finds
 plain vector distance would give, so the constraint cost less than it first
 looked.
 
+## What the demo counts
+
+While the demo is public it helps to know whether anyone is actually using it,
+and which parts. One line per request goes to a file on the Sprite's disk: the
+route with identifiers stripped out, the method, the status, how long it took,
+and the WorkOS user id, which is already a pseudonym and is there so that three
+requests from one person count as one person. `GET /api/metriche`, behind the
+house token, adds it up per day.
+
+What stays out is not what was hard to collect: no note text, no agent prompts,
+no file names, no email addresses, no query strings (board ids live there), no
+request bodies, no IP addresses. `server/conta.py` says so in its own words, and
+it is in this repo like everything else — counting that has to hide is counting
+that shouldn't happen. The numbers themselves never leave the Sprite, and a day
+older than two weeks deletes itself.
+
 ## Status
 
 Work in progress — the hackathon is still running.

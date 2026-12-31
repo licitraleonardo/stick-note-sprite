@@ -14,6 +14,7 @@ import secrets
 import json
 import sys
 import threading
+import time
 import traceback
 from pathlib import Path
 
@@ -33,8 +34,8 @@ from fastapi.responses import (HTMLResponse, JSONResponse,            # noqa: E4
                                RedirectResponse, Response)
 from fastapi.staticfiles import StaticFiles                          # noqa: E402
 
-from . import (agente, avvisi, bacheca, bacheche, box, consumi, copia,  # noqa: E402
-               deepgram, box_mio, detta, benvenuto, pinecone, profilo,
+from . import (agente, avvisi, bacheca, bacheche, box, consumi, conta,  # noqa: E402
+               copia, deepgram, box_mio, detta, benvenuto, pinecone, profilo,
                promemoria, resend, ricerca, sessione, vista, workos)
 
 # trascrivi= e' un parametro che crea_app ha sempre avuto, nato per i test:
@@ -61,6 +62,33 @@ app = crea_app(
     archivio_quota=consumi.SuDisco(),
 )
 promemoria.applica()        # anche una cosa da fare merita il suo stick
+
+
+@app.middleware("http")
+async def _conta(request, call_next):
+    """Una riga per richiesta: quale, com'e' andata, quanto ci ha messo.
+
+    Serve a sapere se la demo la usa qualcuno e cosa prova. Niente
+    contenuti, niente email, niente indirizzi: cosa entra e cosa no sta
+    scritto in conta.py, che e' nel repo come tutto il resto. I numeri
+    invece restano sullo Sprite e li legge /api/metriche, che risponde
+    solo a chi ha il token di casa.
+
+    Se contare fallisce non succede niente: la richiesta e' servita
+    comunque. E' un conteggio, non un pezzo del servizio.
+    """
+    if conta.statico(request.url.path):
+        return await call_next(request)
+    partito = time.time()
+    risposta = await call_next(request)
+    try:
+        conta.segna(conta.rotta(request.url.path), verso=request.method,
+                    stato=risposta.status_code,
+                    ms=int((time.time() - partito) * 1000),
+                    chi=chi_sei(request) or "")
+    except Exception:
+        pass
+    return risposta
 
 
 @app.middleware("http")
@@ -580,6 +608,23 @@ def io_chi_sono(request: Request):
     if utente:
         fuori["io"] = profilo.chi_e(utente)
     return fuori
+
+
+@app.get("/api/metriche")
+def metriche(request: Request):
+    """Quante visite, quante persone, cosa si e' rotto. Solo di casa.
+
+    404 e non 403 a chi non ha il token: di una porta che risponde "non
+    sei tu" si impara che c'e' una porta.
+    """
+    if not _ha_il_token(request):
+        raise HTTPException(404)
+    conta.pulisci()
+    try:
+        giorni = int(request.query_params.get("giorni") or 7)
+    except ValueError:
+        giorni = 7
+    return conta.riassunto(max(1, min(giorni, conta.GIORNI)))
 
 
 def _quale(request, utente):
