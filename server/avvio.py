@@ -44,6 +44,9 @@ def _dal_deposito(ids, request=None):
     via, suo = _la_sua_via(chi_sei(request)) if request is not None else (None, False)
     if suo and via is None:
         raise RuntimeError("il collegamento con Box e' scaduto: ricollegalo dal menu")
+    if via is None and request is not None and box_mio.acceso() and not _e_casa(request):
+        # l'elenco non glieli mostra, ma gli id si potrebbero indovinare
+        raise RuntimeError("collega il tuo Box dal menu per leggere la tua cartella")
     if via is None and not box.gateway():
         raise RuntimeError("nessun Box collegato")
     return box.prendi(ids, via=via)
@@ -146,6 +149,17 @@ def _ha_il_token(request):
 def chi_sei(request):
     """L'utente del cookie, o None: e' il padrone di casa o un passante."""
     return sessione.chi(request.cookies.get(sessione.NOME, ""))
+
+
+def _e_casa(request):
+    """Chi apre con il token di casa: la cartella del connettore e' la sua.
+
+    Vale l'intestazione come il cookie - e' lo stesso controllo delle
+    altre porte di casa: chi arriva da curl e chi arriva dalla pagina
+    sono la stessa persona, e una sola delle due vie vorrebbe dire
+    chiudere fuori se stessi da meta' degli ingressi.
+    """
+    return bool(request) and _ha_il_token(request)
 
 
 STATO = "stick-note-stato"
@@ -326,6 +340,16 @@ def deposito(request: Request):
         return {"collegato": True, "mio": True, "puoi_collegare": True,
                 "scaduto": True, "errore": "il collegamento con Box e' scaduto",
                 "cartella": "", "file": []}
+    # La cartella del connettore non e' una demo: e' la cartella personale
+    # del padrone di casa, su Box. Finche' c'e' un modo di collegare la
+    # propria, chi non l'ha collegata non ha niente da vedere li' dentro -
+    # e se la vedesse, non saprebbe nemmeno che sta guardando roba altrui.
+    # Quindi la cartella di casa la vede solo chi e' a casa sua, e a tutti
+    # gli altri si chiede di collegare il loro Box, che e' la cosa che
+    # volevano fare comunque.
+    if via is None and box_mio.acceso() and not _e_casa(request):
+        return {"collegato": False, "mio": False, "puoi_collegare": bool(utente),
+                "serve_collegare": True, "cartella": "", "file": []}
     if via is None and not box.gateway():
         return {"collegato": False, "mio": False, "puoi_collegare": bool(utente) and box_mio.acceso(),
                 "cartella": "", "file": []}

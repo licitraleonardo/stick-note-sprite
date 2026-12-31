@@ -182,6 +182,14 @@ menu entry appears. The consent screen asks to read and download; the app is
 registered as a *User* app, so, in Box's own words, data stays in each user's Box
 account.
 
+Turning it on changed who sees what, and that part matters more than the switch.
+The connector's folder is not a demo folder: it is the host's own folder, on the
+host's own Box. While there was no way to connect your own, showing it to whoever
+signed up was the least bad option. Now there is one, so the folder is closed:
+sign in, open *Upload and summarize*, and where the *From Box* chip used to sit
+you get **Connect your Box** instead. The id of a file you were never shown
+doesn't help either — the download refuses the same way the listing does.
+
 So the vectors sit on the Sprite's own disk, and search runs in two stages:
 cosine picks a wide shortlist locally, then Pinecone's reranker reads query and
 note together and puts them in order. That second stage is the one that finds

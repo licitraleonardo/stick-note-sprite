@@ -525,7 +525,43 @@
     avviso(n === 1 ? P.unaScaduta : P.tanteScadute.replace("%d", n));
   }
 
-  function avvia() { voci(); suoBox(); dettoDiBox(); dilloSubito(); }
+  /* ---- "carica e riassumi", per chi il suo Box non l'ha collegato ----
+     Il chip "Da Box" lo mostra l'app solo quando il server dice che
+     c'e' una cartella da leggere. Ora che quella di casa e' chiusa a
+     chi non e' di casa, al suo posto ci va l'invito: stesso punto,
+     stessa forma di chip, e un clic porta al consenso di Box. Un posto
+     vuoto non avrebbe detto a nessuno che la cartella si puo' avere. */
+
+  function invitoBox() {
+    var zona = document.getElementById("sZona"),
+        chip = document.getElementById("sBox"),
+        pannello = document.getElementById("sum");
+    if (!zona || !chip || !pannello) return;
+    var invito = document.createElement("button");
+    invito.type = "button";
+    invito.className = "chip";
+    invito.id = "boxInvito";
+    invito.hidden = true;
+    invito.addEventListener("click", function () {
+      location.href = "/api/box/collega";
+    });
+    chip.parentNode.insertBefore(invito, chip);
+    /* Si guarda a ogni apertura, non una volta sola: uno puo' collegare
+       Box in un'altra scheda e tornare qui senza ricaricare. */
+    function guarda() {
+      if (pannello.hidden) { invito.hidden = true; return; }
+      fetch(con("/api/deposito")).then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) {
+          if (!d || !d.serve_collegare || !d.puoi_collegare) { invito.hidden = true; return; }
+          invito.textContent = parole().collegaBox;
+          invito.hidden = false;
+        }).catch(function () { invito.hidden = true; });
+    }
+    new MutationObserver(guarda).observe(pannello,
+      {attributes: true, attributeFilter: ["hidden"]});
+  }
+
+  function avvia() { voci(); suoBox(); dettoDiBox(); invitoBox(); dilloSubito(); }
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", avvia);

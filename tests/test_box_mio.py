@@ -332,3 +332,74 @@ def test_senza_interruttore_le_chiavi_non_bastano(monkeypatch, tmp_path):
         "BACHECA_URL": "https://esempio.test"})
     monkeypatch.delenv("BOX_PER_UTENTE", raising=False)
     assert box_mio.acceso() is False
+
+
+# ---- la cartella di casa non e' una demo ----
+#
+# Il connettore Sprites legge la cartella del padrone di casa: la sua, su
+# Box, con dentro la sua roba. Finche' non c'era modo di collegare la
+# propria, mostrarla a chi si iscriveva era il meno peggio. Adesso che il
+# modo c'e', mostrarla sarebbe solo far leggere a uno la cartella di un
+# altro senza dirglielo.
+
+def test_chi_non_ha_collegato_non_vede_la_cartella_di_casa(c, monkeypatch, pulito):
+    from server import avvio
+    # il conftest mette SENZA_TOKEN=1 per comodita', e con quello chiunque
+    # passerebbe per il padrone di casa: qui serve una persona qualunque
+    monkeypatch.delenv("SENZA_TOKEN", raising=False)
+    monkeypatch.setattr(avvio.box, "gateway", (lambda v: (lambda: v))("http://finto/gateway"))
+    monkeypatch.setattr(avvio.box_mio, "acceso", lambda: True)
+    monkeypatch.setattr(avvio.box_mio, "collegato", lambda u: False)
+    monkeypatch.setattr(avvio.box, "da_leggere",
+                        lambda **k: [{"id": "1", "nome": "di-casa.pdf", "byte": 1}])
+    entra_come(c, monkeypatch, "user_aa")
+    d = c.get("/api/deposito").json()
+    assert d["file"] == [], "la cartella e' di un altro"
+    assert d["collegato"] is False
+    assert d["serve_collegare"] is True, "cosi' al suo posto si offre di collegare"
+    assert d["puoi_collegare"] is True
+
+
+def test_a_casa_sua_la_cartella_si_vede_ancora(c, monkeypatch, pulito):
+    """Il padrone di casa non deve collegare niente a se stesso."""
+    from server import avvio
+    monkeypatch.setattr(avvio.box, "gateway", (lambda v: (lambda: v))("http://finto/gateway"))
+    monkeypatch.setattr(avvio.box_mio, "acceso", lambda: True)
+    monkeypatch.setattr(avvio.box, "da_leggere",
+                        lambda **k: [{"id": "1", "nome": "di-casa.pdf", "byte": 1}])
+    monkeypatch.delenv("SENZA_TOKEN", raising=False)
+    monkeypatch.setenv("TOKEN", "abc")
+    d = c.get("/api/deposito", headers={"authorization": "Bearer abc"}).json()
+    assert [f["nome"] for f in d["file"]] == ["di-casa.pdf"]
+    assert not d.get("serve_collegare")
+
+
+def test_senza_collegamento_non_si_scarica_dalla_cartella_di_casa(c, monkeypatch, pulito):
+    """L'elenco non glieli mostra, ma gli id sono numeri: si indovinano."""
+    from server import avvio
+    monkeypatch.delenv("SENZA_TOKEN", raising=False)
+    monkeypatch.setattr(avvio.box, "gateway", (lambda v: (lambda: v))("http://finto/gateway"))
+    monkeypatch.setattr(avvio.box_mio, "acceso", lambda: True)
+    monkeypatch.setattr(avvio.box_mio, "collegato", lambda u: False)
+    preso = []
+    monkeypatch.setattr(avvio.box, "prendi", lambda ids, via=None: preso.append(ids))
+    entra_come(c, monkeypatch, "user_aa")
+    r = c.post("/api/ingest", data={"deposito": "111"})
+    assert r.status_code >= 400
+    assert preso == [], "non si e' nemmeno provato a prendere"
+
+
+def test_con_l_interruttore_spento_la_demo_resta(c, monkeypatch, pulito):
+    """Chi monta questa bacheca senza l'OAuth di Box non perde la cartella:
+    senza un modo di collegare la propria, toglierla lascerebbe soltanto
+    un pannello vuoto."""
+    from server import avvio
+    monkeypatch.setattr(avvio.box, "gateway", (lambda v: (lambda: v))("http://finto/gateway"))
+    monkeypatch.setattr(avvio.box_mio, "acceso", lambda: False)
+    monkeypatch.setattr(avvio.box, "da_leggere",
+                        lambda **k: [{"id": "1", "nome": "di-casa.pdf", "byte": 1}])
+    monkeypatch.delenv("SENZA_TOKEN", raising=False)
+    entra_come(c, monkeypatch, "user_aa")
+    d = c.get("/api/deposito").json()
+    assert [f["nome"] for f in d["file"]] == ["di-casa.pdf"]
+    assert not d.get("serve_collegare")
