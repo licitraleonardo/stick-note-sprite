@@ -977,3 +977,8 @@ def test_la_pagina_dice_in_che_lingua_nasce_la_bacheca():
     assert "/api/onboarding" in js
     assert "Write the board in English." in js
     assert "Scrivi la bacheca in italiano." in js
+    # L'appunto ha lo stesso guaio e la stessa cura, con le parole
+    # buttate li' in fondo perche' quel testo finisce dentro lo stick.
+    assert "/api/nota" in js
+    assert "(write the sticker in English)" in js
+    assert "(scrivi lo stick in italiano)" in js

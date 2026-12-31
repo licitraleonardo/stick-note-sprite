@@ -732,9 +732,19 @@
     en: "Write the board in English."
   };
 
+  var CHIEDI_NOTA = {
+    it: "(scrivi lo stick in italiano)",
+    en: "(write the sticker in English)"
+  };
+
   (function diciLaLingua() {
     var vero = window.fetch;
     if (!vero) return;
+    function copia(come) {
+      var altro = {};
+      for (var k in come) { if (come.hasOwnProperty(k)) altro[k] = come[k]; }
+      return altro;
+    }
     window.fetch = function (dove, come) {
       var u = typeof dove === "string" ? dove : (dove && dove.url) || "";
       if (u.indexOf("/api/onboarding") >= 0 && come && typeof come.body === "string") {
@@ -742,10 +752,24 @@
           var c = JSON.parse(come.body);
           if (c && typeof c.descrizione === "string") {
             c.descrizione = (c.descrizione + "\n\n" + CHIEDI_LINGUA[lingua()]).trim();
-            var altro = {};
-            for (var k in come) { if (come.hasOwnProperty(k)) altro[k] = come[k]; }
-            altro.body = JSON.stringify(c);
-            come = altro;
+            come = copia(come);
+            come.body = JSON.stringify(c);
+          }
+        } catch (e) {}
+      }
+      /* L'appunto ha lo stesso guaio, ma li' il testo e' il contenuto,
+         non il contorno: la riga va in fondo, fra parentesi e in
+         minuscolo, come una nota a margine di chi scrive - cosi' il
+         modello la legge come istruzione e non come roba da copiare
+         dentro lo stick. Solo quando c'e' davvero del testo: se stai
+         dettando, nel modulo c'e' l'audio e qui non si tocca niente. */
+      if (u.indexOf("/api/nota") >= 0 && come && come.body &&
+          typeof FormData !== "undefined" && come.body instanceof FormData) {
+        try {
+          var t = come.body.get("testo");
+          if (typeof t === "string" && t.trim() &&
+              t.indexOf(CHIEDI_NOTA[lingua()]) < 0) {
+            come.body.set("testo", t.trim() + "\n\n" + CHIEDI_NOTA[lingua()]);
           }
         } catch (e) {}
       }

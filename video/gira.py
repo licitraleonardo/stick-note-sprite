@@ -380,10 +380,16 @@ def s1b_inizio(pg, c):
     pg.wait_for_timeout(1500)
     c.stop()                                  # l'agente lavora
 
-    pg.wait_for_selector("#grid article.card", timeout=240000)
-    pg.wait_for_timeout(2500)
+    # Il segno che la bozza e' arrivata e' l'onboarding che si toglie
+    # di mezzo: l'app nasconde #ob e apre l'anteprima. Cercare il
+    # bottone per nome non serve - quello dell'anteprima si chiama
+    # come quello di prima, e intanto l'attesa scade.
+    pg.wait_for_selector("#prev:not([hidden])", timeout=300000)
+    pg.wait_for_timeout(900)
     c.via()
-    pg.wait_for_timeout(3200)
+    pg.wait_for_timeout(2800)                 # l'anteprima si legge
+    pg.locator("#pBtns button").last.click()
+    pg.wait_for_timeout(4000)                 # la bacheca c'e'
     c.stop()
 
 
@@ -503,8 +509,13 @@ def s7_sprite(pg, c):
 
 
 # Chi non guarda l'app guarda una pagina sua.
+NUOVA = "?b=be54be1c1&lingua=en"      # la bacheca nata nella scena 1b
 PAGINA = {"7-sprite": "file:///" + os.path.join(QUI, "demo", "terminale.html")
-                      .replace("\\", "/")}
+                      .replace("\\", "/"),
+          # Le due scene dopo l'onboarding stanno sulla bacheca appena
+          # nata: e' la stessa storia, e la lavagna parla di quella.
+          "1c-stick": SITO + "/" + NUOVA,
+          "4b-foto": SITO + "/" + NUOVA}
 
 SCENE = {"1": ("1-cose", s1_cose, None),
          "1b": ("1b-inizio", s1b_inizio, None),
