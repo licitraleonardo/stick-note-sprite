@@ -5,3 +5,7 @@ sito/
 dati/
 .env
 video/anteprima.mp4
+
+# Le riprese: il profilo col tuo accesso dentro, e i filmati grezzi
+video/profilo/
+video/girato/
