@@ -5,9 +5,11 @@ submit»:
 
 <https://docs.google.com/forms/d/e/1FAIpQLSfyfa0GMCBakU0rt54H54aFKYaVroS7R0yL96fNtbItREuRxg/viewform>
 
-Scade **alle 23:59 PST del 1 gennaio** — in Italia, **le 9:00 del 2 gennaio**.
-Il modulo chiede il link al post, quindi l'ordine è: **video caricato → post
-pubblicato → modulo**.
+**Mandato il 31 dicembre 2026.** Il modulo ha risposto «la tua risposta è
+stata registrata»; la scadenza era le 23:59 PST del 1 gennaio, cioè le 9:00
+italiane del 2. I vincitori li annunciano per email fra il 4 e il 7 gennaio:
+**fino ad allora lo Sprite resta acceso e sticknote.fyi non si tocca**, perché
+la demo è uno dei tre link che i giudici hanno in mano.
 
 ---
 
@@ -116,7 +118,7 @@ il regolamento, e il modulo vuole il link a quel post.
 
 ---
 
-## Prima di premere invio
+## Prima di premere invio (fatto)
 
 - [x] Il video è caricato e si apre **senza fare l'accesso**: sta dentro il
       post di LinkedIn, provato da un browser senza sessione.
