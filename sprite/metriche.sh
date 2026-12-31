@@ -9,7 +9,13 @@
 # si leggono da qui, entrando nello Sprite - che e' il modo giusto, visto
 # che da fuori non devono uscire.
 cd "$(dirname "$0")/.." || exit 1
-DATI="${DATI:-/home/sprite/dati}" GIORNI="${GIORNI:-7}" python3 - <<'PY'
+
+# Il python del venv, come in pubblica.sh: quello di sistema non ha
+# jsonschema, che bacheca.py importa appena lo si tocca.
+PY=/home/sprite/venv/bin/python
+[ -x "$PY" ] || PY=python3
+
+DATI="${DATI:-/home/sprite/dati}" GIORNI="${GIORNI:-7}" "$PY" - <<'FINE'
 import json
 import os
 
@@ -23,4 +29,4 @@ for g in d["giorni"]:
         print("            {:5}  {}".format(n, r))
 if not d["giorni"]:
     print("ancora niente")
-PY
+FINE
