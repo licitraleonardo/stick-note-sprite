@@ -301,6 +301,51 @@ DETTATO = os.path.join(QUI, "demo", "dettatura.wav")
 # mano quel giro funziona, ma Chromium col microfono finto non lo fa
 # due volte di fila, e un video non si gira su una cosa che a volte
 # parte. Deepgram si vede nella 3, col vocale che arriva da Box.
+def s2_il_buco(pg, c):
+    """Il pannello che si apre: "Drag your files here", e accanto Box."""
+    c.via()
+    pg.wait_for_timeout(1100)
+    pg.click("#sumBtn")
+    pg.wait_for_timeout(2600)
+    c.stop()
+
+
+def s3_box(pg, c):
+    """Il giro vero: due file da Box, e quello che ne esce.
+
+    L'attesa non si vede - fra stop() e via() ci sono i secondi in cui
+    il PDF viene letto e il vocale trascritto - ma il resto si': le
+    caselle che si spuntano, la riga che dice chi legge i dati, e
+    l'anteprima che chiede il permesso prima di toccare la bacheca.
+    """
+    pg.click("#sumBtn")
+    pg.wait_for_timeout(900)
+    pg.get_by_role("button", name="From Box", exact=True).click()
+    pg.wait_for_timeout(2500)
+    c.via()                                  # da qui si vede la cartella
+    pg.wait_for_timeout(1400)
+    for nome in ("equipment-rental.pdf", "voice-note.wav"):
+        pg.locator("#boxm label", has_text=nome).locator("input").check()
+        pg.wait_for_timeout(700)
+    pg.wait_for_timeout(600)
+    pg.click("#bVai")
+    pg.wait_for_timeout(1300)
+    pg.locator("#sOk").check()               # "read by Anthropic and Deepgram"
+    pg.wait_for_timeout(1200)
+    pg.get_by_role("button", name="Summarize", exact=True).click()
+    pg.wait_for_timeout(1500)
+    c.stop()                                 # l'attesa fuori dal video
+
+    pg.get_by_role("button", name="Add to what I have", exact=True).wait_for(
+        timeout=180000)
+    pg.wait_for_timeout(800)
+    c.via()
+    pg.wait_for_timeout(2600)                # l'anteprima si legge
+    pg.get_by_role("button", name="Add to what I have", exact=True).click()
+    pg.wait_for_timeout(3500)                # gli stick nella bacheca
+    c.stop()
+
+
 def s7_sprite(pg, c):
     """Il terminale. Non e' l'app: e' una pagina che stampa quello che
     lo Sprite ha detto davvero - i cinque connettori, il comando che
@@ -317,6 +362,8 @@ PAGINA = {"7-sprite": "file:///" + os.path.join(QUI, "demo", "terminale.html")
                       .replace("\\", "/")}
 
 SCENE = {"1": ("1-cose", s1_cose, None),
+         "2": ("2-il-buco", s2_il_buco, None),
+         "3": ("3-box", s3_box, None),
          "7": ("7-sprite", s7_sprite, None),
          "6": ("6-vista", s6_vista, None),
          "5": ("5-ricerca", s5_ricerca, None),
