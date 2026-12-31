@@ -301,7 +301,23 @@ DETTATO = os.path.join(QUI, "demo", "dettatura.wav")
 # mano quel giro funziona, ma Chromium col microfono finto non lo fa
 # due volte di fila, e un video non si gira su una cosa che a volte
 # parte. Deepgram si vede nella 3, col vocale che arriva da Box.
+def s7_sprite(pg, c):
+    """Il terminale. Non e' l'app: e' una pagina che stampa quello che
+    lo Sprite ha detto davvero - i cinque connettori, il comando che
+    pubblica, il disco, i numeri della demo. L'output vero di
+    "sprite-env service list" non c'e' e non ci sara': dentro ci sono
+    il token e un indirizzo."""
+    c.via()
+    pg.wait_for_timeout(9500)      # l'animazione si scrive da sola
+    c.stop()
+
+
+# Chi non guarda l'app guarda una pagina sua.
+PAGINA = {"7-sprite": "file:///" + os.path.join(QUI, "demo", "terminale.html")
+                      .replace("\\", "/")}
+
 SCENE = {"1": ("1-cose", s1_cose, None),
+         "7": ("7-sprite", s7_sprite, None),
          "6": ("6-vista", s6_vista, None),
          "5": ("5-ricerca", s5_ricerca, None),
          "8": ("8-chiusura", s8_chiusura, None)}
@@ -323,7 +339,8 @@ def gira(quale):
         ctx = _chromium(p, registra=GIRATO, audio=audio)
         pg = ctx.pages[0] if ctx.pages else ctx.new_page()
         c = Ciak()
-        pg.goto(SITO + "/?lingua=en", wait_until="networkidle")
+        pg.goto(PAGINA.get(nome) or (SITO + "/?lingua=en"),
+                wait_until="networkidle")
         pg.wait_for_timeout(2500)
         try:
             fai(pg, c)
