@@ -71,6 +71,37 @@ def entra():
         return 1
 
 
+def collega_box():
+    """Apre la finestra e aspetta che una persona colleghi Box.
+
+    Come "entra": il consenso lo da' chi possiede l'account, non un
+    programma. Qui si guarda solo /api/deposito finche' non dice di si'.
+    """
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        ctx = _chromium(p)
+        pg = ctx.pages[0] if ctx.pages else ctx.new_page()
+        pg.goto(SITO + "/?lingua=en", wait_until="domcontentloaded")
+        print("Nella finestra: menu in alto a destra -> Connect your Box.")
+        for _ in range(300):
+            pg.wait_for_timeout(2000)
+            try:
+                d = pg.evaluate("() => fetch('/api/deposito').then(r => r.json())")
+            except Exception:
+                continue
+            if d and d.get("collegato"):
+                roba = d.get("file") or []
+                print("Box collegato. Cartella: {!r}, {} file dentro."
+                      .format(d.get("cartella") or "?", len(roba)))
+                for f in roba[:10]:
+                    print("   ", (f.get("nome") or f.get("name") or "?")[:60])
+                ctx.close()
+                return 0
+        print("dieci minuti e Box non risulta collegato: chiudo.")
+        ctx.close()
+        return 1
+
+
 def prepara():
     """Mette nella bacheca della demo una delle vetrine, e guarda in Box.
 
@@ -319,6 +350,8 @@ def main(argv):
         return entra()
     if argv[0] == "prepara":
         return prepara()
+    if argv[0] == "box":
+        return collega_box()
     if argv[0] == "tutte":
         for q in sorted(SCENE):
             gira(q)
