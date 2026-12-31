@@ -342,9 +342,29 @@
           f.src = io.foto;
           b.insertBefore(f, col);
         }
+        stacca(b);
         return;
       }
     }
+
+    /* I consumi sono una faccenda, l'account un'altra, e l'app li mette
+       nello stesso mucchietto perche' i mucchietti li decide lei. Qui, a
+       menu gia' disegnato, si porta l'account nel suo: da te in giu' -
+       nome, esci, elimina - in un .mucchio nuovo. La riga che li separa
+       la disegna il foglio di stile dell'app, che fra due mucchietti ne
+       mette gia' una. */
+    function stacca(b) {
+      var vecchio = b.parentNode;
+      if (!vecchio || !vecchio.classList ||
+          !vecchio.classList.contains("mucchio")) return;
+      if (vecchio.firstChild === b) return;          /* gia' in cima al suo */
+      var nuovo = document.createElement("div");
+      nuovo.className = "mucchio";
+      vecchio.parentNode.insertBefore(nuovo, vecchio.nextSibling);
+      var n = b, dopo;
+      while (n) { dopo = n.nextSibling; nuovo.appendChild(n); n = dopo; }
+    }
+
     stileIo();
     if (window.MutationObserver) {
       new MutationObserver(addobba).observe(menu, {childList: true});
