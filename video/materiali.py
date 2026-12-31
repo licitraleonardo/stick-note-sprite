@@ -81,10 +81,14 @@ def main():
     tmp = os.path.join(FUORI, "_dettatura.mp3")
     asyncio.run(_incidi(voce, testo, tmp))
     # Il microfono finto di Chromium vuole un WAV: 16 bit, mono, 48 kHz.
+    # E in coda otto secondi di silenzio: Chromium quel file lo suona in
+    # giro, e senza la pausa la frase ricomincerebbe sotto la prima -
+    # mentre dirgli di non ripetere lo lascia muto, perche' a volte lo
+    # stream si apre quando il file e' gia' finito.
     wav = os.path.join(FUORI, "dettatura.wav")
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", tmp,
-                    "-ac", "1", "-ar", "48000", "-sample_fmt", "s16", wav],
-                   check=True)
+                    "-af", "apad=pad_dur=8", "-ac", "1", "-ar", "48000",
+                    "-sample_fmt", "s16", wav], check=True)
     os.remove(tmp)
     print("{:18} {:5.1f} s".format(os.path.basename(wav), dura(wav)))
     return 0

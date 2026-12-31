@@ -38,7 +38,7 @@ def _chromium(p, registra=None, audio=None):
     if audio:
         args += ["--use-fake-ui-for-media-stream",
                  "--use-fake-device-for-media-stream",
-                 "--use-file-for-fake-audio-capture=" + audio + "%noloop"]
+                 "--use-file-for-fake-audio-capture=" + audio]
     roba = {"headless": False, "args": args, "viewport": {"width": L, "height": A},
             "device_scale_factor": 2, "permissions": ["microphone"]}
     if registra:
@@ -243,28 +243,34 @@ def s4_voce(pg, c):
     """
     c.via()
     pg.wait_for_timeout(1200)
-    # La barra con mic, pausa e "Make it" non c'e' finche' non si apre
-    # la dettatura dal tondo in basso a destra. "tb mic" poi sono due
-    # classi sullo stesso bottone, non una dentro l'altra.
-    pg.click("[aria-label='Dictate a note']")
-    pg.wait_for_timeout(1500)
-    mic = pg.locator("button.tb.mic:visible").first
-    if mic.count() and mic.is_visible():
-        mic.click()                            # se non parte da sola
-    pg.wait_for_timeout(6500)                  # il wav dura 4,6 secondi
+    # Il microfono e' #voceBtn, in basso a destra. Prima di registrare
+    # l'app chiede il permesso e dice dove va la voce: quell'avviso si
+    # lascia vedere, e' il momento in cui la demo dice la verita' su
+    # cosa succede a quello che dici.
+    pg.click("#voceBtn")
+    pg.wait_for_timeout(2300)                  # l'avviso: dice dove va la voce
+    # Esatto, non "contiene": il microfono si chiama "Dictate a note" e
+    # il filtro per testo prendeva quello invece del pulsante del
+    # dialogo, riaprendo l'avviso invece di accettarlo.
+    pg.get_by_role("button", name="Dictate", exact=True).click()
+    pg.wait_for_timeout(8000)                  # il wav dura 4,6 secondi
+    fai = pg.get_by_role("button", name="Make it", exact=True)
     c.stop()
 
-    pg.locator("button.tb.go:visible").first.click()
-    pg.wait_for_timeout(9000)
+    fai.click()
+    pg.wait_for_timeout(11000)
     c.via()
-    pg.wait_for_timeout(3500)
+    pg.wait_for_timeout(4000)
     c.stop()
 
 
 DETTATO = os.path.join(QUI, "demo", "dettatura.wav")
 
+# La scena 4 (la dettatura) non c'e': s4_voce resta scritta perche' a
+# mano quel giro funziona, ma Chromium col microfono finto non lo fa
+# due volte di fila, e un video non si gira su una cosa che a volte
+# parte. Deepgram si vede nella 3, col vocale che arriva da Box.
 SCENE = {"1": ("1-cose", s1_cose, None),
-         "4": ("4-voce", s4_voce, DETTATO),
          "6": ("6-vista", s6_vista, None),
          "5": ("5-ricerca", s5_ricerca, None),
          "8": ("8-chiusura", s8_chiusura, None)}

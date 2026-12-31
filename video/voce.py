@@ -27,13 +27,16 @@ BATTUTE = [
     ("2-il-buco",
      "What it could not do is read. "
      "So I gave it an agent, and the agent a Box folder."),
+    # Deepgram sta qui, e non in una scena sua: la dettatura dal vivo
+    # non si e' potuta girare - il microfono finto di Chromium consegna
+    # l'audio a singhiozzo e il pulsante resta spento - mentre il
+    # vocale lasciato in Box lo trascrive davvero, senza che nessuno
+    # prema niente. Che poi e' la cosa piu' difficile da credere.
     ("3-box",
      "You pick the files. The bytes never pass through your browser: "
-     "Box hands them to the Sprite. "
-     "A messy PDF comes back as five notes you would have written yourself."),
-    ("4-voce",
-     "Or you just talk. Deepgram writes it down as you speak, "
-     "and the note titles itself."),
+     "Box hands them to the Sprite. A messy PDF comes back as five notes "
+     "you would have written yourself, and the voice memo lying next to it "
+     "goes through Deepgram on the way in."),
     ("5-ricerca",
      "Search is by meaning, not by spelling. I ask for something said "
      "in a panic, and it finds a note titled excited utterance. "
