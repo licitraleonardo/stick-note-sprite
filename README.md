@@ -202,13 +202,20 @@ from this one, which is worse because nobody notices. So it stays up with
 intact, and not a 301, since one of those is what caused this.
 
 One thing OAuth cannot do, and a smaller thing that stands in for it: there is
-no way to point Box at an account. The authorize endpoint takes five parameters
-and none of them is a login hint, so the consent is given by whoever the browser
+no way to point Box at an account. The consent is given by whoever the browser
 happens to be signed in as — which, the first time I tried it here, was the
-developer account rather than mine. So after the exchange the server asks
-`/2.0/users/me` who that was. When it is the same address you signed in with,
-the menu still reads *Box connected* and says nothing; when it is not, it reads
-*Box: <that address>*. Finding out from a folder you don't recognise is worse.
+developer account rather than mine. Three parameters that work elsewhere all
+fail: `prompt=login` only asks again when the Box session is already stale, and
+the screen it shows has no Google button, so it would lock out anyone who signs
+in to Box that way; `max_age=0` and `prompt=select_account` are ignored. To
+change account you sign out of Box and press again — there is no other way.
+
+So the check happens after instead. The server asks `/2.0/users/me` who
+authorised. When it is the address you signed in with, the menu still reads
+*Box connected* and says nothing; when it is not, it reads *Box: <that
+address>*. And the menu's first entry is your own name, which opens a card with
+your picture and address, because the question "which account am I even in as?"
+turned out to have no answer anywhere on screen.
 
 So the vectors sit on the Sprite's own disk, and search runs in two stages:
 cosine picks a wide shortlist locally, then Pinecone's reranker reads query and

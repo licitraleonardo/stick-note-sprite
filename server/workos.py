@@ -139,7 +139,13 @@ def chi_e(codice, cliente=None):
     chi = d.get("user") or {}
     if not chi.get("id"):
         raise ErroreAccesso("WorkOS non ha detto chi e'", "json")
+    nome = " ".join(x for x in (chi.get("first_name"), chi.get("last_name")) if x)
     return {"id": str(chi["id"]), "email": str(chi.get("email") or ""),
+            # Nome e foto arrivano gia' qui dentro: li chiede Google quando
+            # si entra di la', e noi li ributtavamo via. Servono a una cosa
+            # sola, dire con che account sei dentro - che sembra ovvio
+            # finche' non ne hai due.
+            "nome": nome.strip(), "foto": str(chi.get("profile_picture_url") or ""),
             "sessione": _sid(d.get("access_token"))}
 
 

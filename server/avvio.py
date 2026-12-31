@@ -252,7 +252,8 @@ def torna(request: Request, code: str = "", state: str = ""):
     # WorkOS la cambia anche qui senza passare da noi.
     try:
         profilo.scrivi(chi["id"], email=chi.get("email") or "",
-                       quando=avvisi.adesso().isoformat())
+                       quando=avvisi.adesso().isoformat(),
+                       nome=chi.get("nome") or "", foto=chi.get("foto") or "")
     except Exception:
         pass                      # il profilo e' comodo, l'accesso e' necessario
     r = RedirectResponse("/", status_code=302)
@@ -569,9 +570,16 @@ def io_chi_sono(request: Request):
     gia' dentro, piu' dentro di chiunque, e vedersi davanti un "Sign in"
     sulla propria bacheca piena e' solo una domanda senza senso.
     """
-    return {"dentro": bool(chi_sei(request)),
-            "casa": bacheca.token_giusto(request.cookies.get(COOKIE, "")),
-            "acceso": workos.disponibile()}
+    utente = chi_sei(request)
+    fuori = {"dentro": bool(utente),
+             "casa": bacheca.token_giusto(request.cookies.get(COOKIE, "")),
+             "acceso": workos.disponibile()}
+    # Con che account sei dentro. Solo a te e solo se ci sei: a chi non
+    # e' entrato questa rotta risponde comunque, e non deve raccontargli
+    # niente di nessuno.
+    if utente:
+        fuori["io"] = profilo.chi_e(utente)
+    return fuori
 
 
 def _quale(request, utente):

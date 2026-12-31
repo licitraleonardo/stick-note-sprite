@@ -190,18 +190,21 @@ def chi_e(token):
 def dove_mandarlo(stato):
     """Dove mandare il browser perche' Box chieda il permesso.
 
-    prompt=login e' l'unica cosa che decide quale account autorizza.
-    Senza, Box prende quello con cui il browser e' entrato l'ultima
-    volta e non lo nomina mai: qui, provandolo, stava per collegare
-    l'account developer al posto del mio, e la prima avvisaglia
-    sarebbe stata una cartella piena di roba che non riconoscevo.
+    Quale account autorizza non lo decidiamo noi: Box prende quello
+    con cui il browser e' gia' dentro. Provati tutti e tre i modi che
+    di solito funzionano altrove, con l'account sbagliato in sessione:
 
-    Costa una password in piu' a chi aveva gia' l'account giusto
-    aperto. Vale il prezzo: lo si fa una volta sola, e quello che si
-    sta dando non e' un accesso qualsiasi, sono i propri file. Una
-    schermata che chiede chi sei prima di consegnarli e' al posto
-    giusto. Non e' nei cinque parametri documentati dell'authorize di
-    Box - provato a mano: risponde con la schermata di accesso.
+      prompt=login       chiede le credenziali solo se la sessione di
+                         Box e' vecchia. Appena fresca lo ignora e va
+                         dritto al consenso. E la schermata che mostra
+                         ha email, password e SSO: chi su Box entra
+                         con Google resterebbe fuori.
+      max_age=0          ignorato.
+      prompt=select_account   ignorato.
+
+    Quindi niente: si manda il giro pulito e si guarda dopo chi ha
+    autorizzato (chi_e), che e' il solo controllo che tiene. Per
+    cambiare account si esce da Box nel browser e si ripreme.
     """
     if not acceso():
         raise ErroreBox("manca BOX_CLIENT_ID o BOX_CLIENT_SECRET")
@@ -210,8 +213,7 @@ def dove_mandarlo(stato):
         "client_id": conf.valore("BOX_CLIENT_ID"),
         "response_type": "code",
         "redirect_uri": _ritorno(),
-        "state": stato,
-        "prompt": "login"})
+        "state": stato})
 
 
 def _ritorno():

@@ -85,9 +85,16 @@ def test_dove_si_manda_la_persona(configurato):
     assert "chiave-finta" not in u, "il segreto non esce mai dal server"
 
 
-def test_box_deve_chiedere_con_che_account(configurato):
-    """Senza prompt=login Box prende l'ultimo entrato e non lo nomina."""
-    assert "prompt=login" in box_mio.dove_mandarlo("stato-x")
+def test_niente_parametri_che_box_ignora(configurato):
+    """Quale account autorizza non si sceglie: provati e inutili.
+
+    prompt=login vale solo con la sessione di Box vecchia, e la
+    schermata che mostra non ha l'accesso con Google; max_age e
+    select_account li ignora. Restano i cinque parametri veri, e il
+    controllo su chi ha autorizzato si fa dopo, con chi_e().
+    """
+    u = box_mio.dove_mandarlo("stato-x")
+    assert "prompt=" not in u and "max_age=" not in u
 
 
 def _risposta(monkeypatch, roba, codice=200, chi=None):

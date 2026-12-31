@@ -883,3 +883,51 @@ def test_la_porta_normale_non_dice_niente(c, monkeypatch):
     assert e_la_porta(r.text)
     assert benvenuto.ADDIO not in r.text, \
         "chi passa di qua senza aver cancellato niente non e' un lutto"
+
+
+# ---------- con che account sei dentro ----------
+#
+# L'email bastava finche' gli account erano uno. Con due - uno per
+# entrare, un altro aperto su Box - una bacheca che non sa dirti chi sei
+# ti lascia indovinare.
+
+def test_da_workos_arrivano_anche_nome_e_foto(monkeypatch):
+    import httpx
+    from server import workos as w
+
+    def posta(url, json=None, **k):
+        return httpx.Response(200, json={
+            "access_token": "a.b.c",
+            "user": {"id": "user_09", "email": "tizio@x",
+                     "first_name": "Tizio", "last_name": "Caio",
+                     "profile_picture_url": "https://foto.test/t.jpg"}},
+            request=httpx.Request("POST", url))
+
+    acceso(monkeypatch)
+    finto = type("F", (), {"post": staticmethod(posta), "close": staticmethod(lambda: None)})()
+    chi = w.chi_e("codice", cliente=finto)
+    assert chi["nome"] == "Tizio Caio"
+    assert chi["foto"] == "https://foto.test/t.jpg"
+
+
+def test_il_menu_sa_dire_con_che_account_sei(c, monkeypatch):
+    from server import profilo, workos as w
+    acceso(monkeypatch)
+    monkeypatch.setattr(w, "chi_e", lambda codice, cliente=None: {
+        "id": "user_09", "email": "tizio@x", "nome": "Tizio Caio",
+        "foto": "https://foto.test/t.jpg"})
+    r = c.get("/api/entra", follow_redirects=False)
+    stato = r.headers["set-cookie"].split("=")[1].split(";")[0]
+    c.get("/api/entra/torna?code=buono&state=" + stato, follow_redirects=False)
+    io = c.get("/api/io").json()["io"]
+    assert io["nome"] == "Tizio Caio"
+    assert io["email"] == "tizio@x"
+    assert io["foto"] == "https://foto.test/t.jpg"
+    assert profilo.chi_e("user_09")["nome"] == "Tizio Caio", "e resta scritto"
+
+
+def test_a_chi_non_e_entrato_non_si_racconta_niente(c, monkeypatch):
+    acceso(monkeypatch)
+    d = c.get("/api/io").json()
+    assert d["dentro"] is False
+    assert "io" not in d, "questa rotta risponde a tutti: non e' il posto per i nomi"

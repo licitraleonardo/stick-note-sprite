@@ -211,13 +211,19 @@
      consumi che l'app mette in mezzo, poi le due uscite - quella di
      tutti i giorni e quella definitiva, ultima perche' non si preme per
      sbaglio quella sotto il dito. */
-  var POSTI = {bacheche: 0, box: 1, accesso: 2, chiudi: 3};
+  var POSTI = {io: 0, bacheche: 1, box: 2, accesso: 3, chiudi: 4};
   var mie = [];
   /* "dove" viaggia con la voce: l'app raggruppa il menu per mucchietti
      separati da una riga, e senza sapere di quale faccenda parla una
      voce puo' solo appenderla in fondo. L'ordine qui resta comunque,
      per quando dall'altra parte c'e' una versione che non le guarda. */
-  function metti(dove, voce) { voce.chiave = dove; mie[POSTI[dove]] = voce; rifai(); }
+  /* Il posto nell'array decide l'ordine, la chiave decide il mucchietto:
+     quasi sempre coincidono, ma "chi sono" sta nel mucchietto dell'accesso
+     e deve starci sopra, non accanto. I mucchietti li conosce l'app, e una
+     chiave che non e' fra i suoi non verrebbe disegnata affatto. */
+  function metti(dove, voce, chiave) {
+    voce.chiave = chiave || dove; mie[POSTI[dove]] = voce; rifai();
+  }
   function rifai() {
     window.snVoci = mie.filter(function (v) { return !!v; });
   }
@@ -227,6 +233,7 @@
     fetch("/api/io").then(function (r) { return r.ok ? r.json() : null; })
       .then(function (d) {
         if (!d || !d.acceso) return;           /* nessun accesso collegato */
+        chiSono(d.io);
         /* A casa e senza account la voce che serve e' una sola: entrare.
            Prima qui si tornava indietro - "e' la sua bacheca, niente da
            chiedere" - e il risultato era che chi arriva col token non
@@ -287,6 +294,47 @@
   function vai(id) {
     location.href = id ? (location.pathname + "?b=" + encodeURIComponent(id))
                        : location.pathname;
+  }
+
+  /* ---- con che account sei dentro ----
+     Sembra una domanda senza risposta interessante, finche' non hai due
+     account: uno con cui sei entrato qui e un altro aperto su Box, e
+     nessuno dei due si vede da nessuna parte. */
+
+  function chiSono(io) {
+    if (!io) return;
+    var P = parole(), come = io.nome || io.email;
+    metti("io", {voce: come || P.ioTitolo,
+                 fai: function () { schedaIo(io); }}, "accesso");
+  }
+
+  function schedaIo(io) {
+    var P = parole();
+    var fondo = document.createElement("div");
+    fondo.id = "sn-io";
+    fondo.innerHTML = '<div class="box"><p class="t"></p>' +
+      '<div class="chi"><div class="dati"><div class="n"></div>' +
+      '<div class="e"></div></div></div>' +
+      '<div class="giu"><span></span><button type="button" class="via"></button></div></div>';
+    fondo.querySelector(".t").textContent = P.ioTitolo;
+    fondo.querySelector(".via").textContent = P.chiudiPannello;
+    var n = fondo.querySelector(".n"), e = fondo.querySelector(".e");
+    if (io.nome) { n.textContent = io.nome; } else { n.remove(); }
+    e.textContent = io.email || "";
+    if (io.foto) {
+      var faccia = document.createElement("img");
+      faccia.className = "faccia"; faccia.alt = ""; faccia.referrerPolicy = "no-referrer";
+      /* Se Google non la da' - cambiata, scaduta, bloccata - resta il
+         nome, che e' quello che serve davvero. */
+      faccia.addEventListener("error", function () { faccia.remove(); });
+      faccia.src = io.foto;
+      fondo.querySelector(".chi").insertBefore(faccia, fondo.querySelector(".dati"));
+    }
+    function chiudi() { if (fondo.parentNode) fondo.parentNode.removeChild(fondo); }
+    fondo.querySelector(".via").addEventListener("click", chiudi);
+    fondo.addEventListener("click", function (ev) { if (ev.target === fondo) chiudi(); });
+    stileBacheche();
+    document.body.appendChild(fondo);
   }
 
   function pannello(lista) {
@@ -364,12 +412,18 @@
     var st = document.createElement("style");
     st.id = "sn-bacheche-stile";
     st.textContent =
-      "#sn-bacheche{position:fixed;inset:0;z-index:95;display:grid;place-items:center;" +
+      "#sn-bacheche,#sn-io{position:fixed;inset:0;z-index:95;display:grid;place-items:center;" +
       "padding:20px;background:rgba(0,0,0,.4)}" +
-      "#sn-bacheche .box{background:var(--chip,#fff);color:var(--fg,#23211C);border-radius:14px;" +
+      "#sn-io .chi{display:flex;align-items:center;gap:13px;padding:2px 0 4px}" +
+      "#sn-io .faccia{width:52px;height:52px;border-radius:50%;flex:none;object-fit:cover;" +
+      "border:1px solid var(--line,#DDD8CC)}" +
+      "#sn-io .dati{min-width:0}" +
+      "#sn-io .n{font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
+      "#sn-io .e{opacity:.75;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
+      "#sn-bacheche .box,#sn-io .box{background:var(--chip,#fff);color:var(--fg,#23211C);border-radius:14px;" +
       "border:1px solid var(--line,#DDD8CC);padding:16px;width:min(92vw,380px);" +
       "box-shadow:var(--pop-shadow,0 10px 40px rgba(0,0,0,.3));font:14px/1.4 inherit}" +
-      "#sn-bacheche .t{margin:0 0 10px;font-weight:600}" +
+      "#sn-bacheche .t,#sn-io .t{margin:0 0 10px;font-weight:600}" +
       "#sn-bacheche .lista{display:flex;flex-direction:column;gap:2px;max-height:50vh;overflow:auto}" +
       "#sn-bacheche .r{display:flex;align-items:center;gap:4px;border-radius:8px}" +
       "#sn-bacheche .r:hover{background:var(--hover,rgba(128,128,128,.12))}" +
@@ -380,11 +434,12 @@
       "#sn-bacheche .x{border:0;background:transparent;color:inherit;cursor:pointer;" +
       "opacity:.55;padding:6px 7px;font-size:14px;line-height:1}" +
       "#sn-bacheche .x:hover{opacity:1}" +
-      "#sn-bacheche .giu{display:flex;justify-content:space-between;gap:8px;margin-top:12px}" +
+      "#sn-bacheche .giu,#sn-io .giu{display:flex;justify-content:space-between;gap:8px;" +
+      "margin-top:12px}" +
       "#sn-bacheche .nuova{border:0;border-radius:9px;padding:8px 13px;cursor:pointer;font:inherit;" +
       "font-weight:600;background:var(--fg,#23211C);color:var(--bg,#F4F2EC)}" +
-      "#sn-bacheche .via{border:0;background:transparent;color:inherit;cursor:pointer;font:inherit;" +
-      "padding:8px 10px;opacity:.8}";
+      "#sn-bacheche .via,#sn-io .via{border:0;background:transparent;color:inherit;" +
+      "cursor:pointer;font:inherit;padding:8px 10px;opacity:.8}";
     document.head.appendChild(st);
   }
 
@@ -394,6 +449,7 @@
      seguono quella che l'app ha scritto sull'<html>. */
   var DETTO = {
     it: {entra: "Entra", esci: "Esci",
+         ioTitolo: "Il tuo account",
          chiudi: "Elimina l'account",
          chiudiQ: "Via le tue bacheche, e l'account con loro. Non potrai piu' "
                   + "entrare. Non si torna indietro.",
@@ -414,6 +470,7 @@
          tanteScadute: "%d promemoria scaduti",
          nonRiesco: "Non ci riesco"},
     en: {entra: "Sign in", esci: "Sign out",
+         ioTitolo: "Your account",
          chiudi: "Delete account",
          chiudiQ: "Your boards, and your account with them. You will not be "
                   + "able to sign in again. This cannot be undone.",

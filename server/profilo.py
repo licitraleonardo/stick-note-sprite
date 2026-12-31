@@ -1,10 +1,15 @@
 # -*- coding: utf-8 -*-
-"""Quel poco che sappiamo di chi e' entrato: l'email, e da quando.
+"""Quel poco che sappiamo di chi e' entrato: come si chiama, e da quando.
 
-L'email arriva da WorkOS a ogni accesso e serve a una cosa sola: mandare a
-quella persona i promemoria dei suoi stick. Non ne teniamo altro - niente
-nome, niente foto, niente da dove viene - perche' non serve a niente che
-questa bacheca sappia fare.
+L'email arriva da WorkOS a ogni accesso e serve ai promemoria: senza,
+gli stick con una data non avvisano nessuno.
+
+Per un po' qui c'era solo quella, e scritto che bastava. Poi sono
+arrivati due account - uno per entrare, un altro aperto su Box - e si
+e' visto che una bacheca che non sa dirti con chi sei dentro ti lascia
+indovinare. Quindi anche il nome e l'indirizzo della foto, che WorkOS
+manda insieme all'email e che prima buttavamo via: non per sapere chi
+sei, per potertelo dire.
 
 Sta accanto alla sua bacheca, cosi' chiudere il profilo la porta via con
 tutto il resto senza doversene ricordare qui.
@@ -32,11 +37,11 @@ def leggi(utente):
         return {}
 
 
-def scrivi(utente, email="", quando=""):
-    """Segna l'email. Quella vecchia si sovrascrive: WorkOS e' la fonte.
+def scrivi(utente, email="", quando="", nome="", foto=""):
+    """Segna chi e'. Il vecchio si sovrascrive: WorkOS e' la fonte.
 
-    Chi cambia indirizzo da WorkOS deve ricevere i promemoria al nuovo,
-    senza passare di qui.
+    Chi cambia indirizzo, nome o foto da WorkOS li cambia anche qui al
+    primo accesso, senza passare da nessun'altra parte.
     """
     if not utente:
         return {}
@@ -44,6 +49,10 @@ def scrivi(utente, email="", quando=""):
     d = dict(vecchio)
     if email:
         d["email"] = str(email)[:200]
+    if nome:
+        d["nome"] = str(nome)[:100]
+    if foto:
+        d["foto"] = str(foto)[:500]
     if quando and not d.get("dal"):
         d["dal"] = quando
     f = _dove(utente)
@@ -57,6 +66,13 @@ def scrivi(utente, email="", quando=""):
 
 def email_di(utente):
     return (leggi(utente) or {}).get("email") or ""
+
+
+def chi_e(utente):
+    """Nome, email e foto, per dire con che account si e' dentro."""
+    d = leggi(utente) or {}
+    return {"nome": d.get("nome") or "", "email": d.get("email") or "",
+            "foto": d.get("foto") or "", "dal": d.get("dal") or ""}
 
 
 def tutti():
