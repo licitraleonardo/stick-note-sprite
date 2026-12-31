@@ -256,8 +256,11 @@
             voce: parole().chiudi,
             fai: function () {
               if (!window.confirm(parole().chiudiQ)) return;
+              /* alla porta, ma con la notizia: senza, chi ha appena
+                 cancellato tutto vede la stessa schermata di chi e'
+                 uscito e basta, e resta col dubbio. */
               fetch("/api/cancella-profilo", {method: "POST"})
-                .then(function () { location.href = "/"; })
+                .then(function () { location.href = "/?addio=1"; })
                 .catch(function () {});
             }
           });

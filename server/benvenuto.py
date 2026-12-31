@@ -44,12 +44,20 @@ La pagina e' scritta qui e non costruita da costruisci.py: non e'
 l'app, e' il cartello davanti.
 """
 
+import html
+
 TITOLO = "Stick Note"
 # Una riga sola, e dice cos'e'. Le due che raccontavano a cosa serve una
 # bacheca ("lavoro, studio o vita di tutti i giorni...") sono via: quelle
 # erano una didascalia. Questa no, e' la frase che chi arriva da un post o
 # da una pagina di gara legge prima di decidere se entrare.
 RIGA = "Your board, managed by your agent."
+# Chi elimina l'account finisce qui, e senza una riga non saprebbe se e'
+# successo: la porta e' identica a quella di chi ha solo fatto uscita.
+# Non e' un testo che spiega la schermata, e' l'esito di quello che hai
+# appena premuto - l'unico momento in cui questa pagina ha qualcosa da
+# dirti.
+ADDIO = "Your account is gone, and your boards with it."
 GUARDA = "/esempio"   # la bacheca che ha riempito l'agente, non la demo vecchia
 CODICE = "https://github.com/licitraleonardo/stick-note-sprite"
 
@@ -72,6 +80,8 @@ PAGINA = """<!doctype html>
   .carta{{fill:#FFE86B}} .piega{{fill:#E8CE4A}} .riga{{fill:#23211C}}
   h1{{font-size:27px;margin:0;letter-spacing:-.4px;font-weight:650}}
   p{{margin:8px 0 30px;color:#6B675D;font-size:15px}}
+  .detto{{margin:0 0 26px;padding:11px 15px;border-radius:11px;font-size:14px;
+         background:#E6E2D6;color:#23211C;font-weight:600}}
   a{{display:block;text-decoration:none;padding:13px 20px;border-radius:12px;
     background:#23211C;color:#F4F2EC;font-weight:600;font-size:15px}}
   a:hover{{filter:brightness(1.2)}}
@@ -93,6 +103,7 @@ PAGINA = """<!doctype html>
   @media (prefers-color-scheme: dark){{
     body{{background:#17181B;color:#ECEAE4}}
     p{{color:#A19D93}}
+    .detto{{background:#272A32;color:#ECEAE4}}
     .segno{{filter:drop-shadow(0 2px 10px rgba(0,0,0,.5))}}
     .carta{{fill:#C9B23F}} .piega{{fill:#A89230}} .riga{{fill:#17181B}}
     a{{background:#ECEAE4;color:#17181B}}
@@ -105,6 +116,7 @@ PAGINA = """<!doctype html>
 </head>
 <body>
 <main>
+  {detto}
   <div class="testa">
     <h1>{titolo}</h1>
     <svg class="segno" viewBox="0 0 256 256" aria-hidden="true">
@@ -134,6 +146,8 @@ PAGINA = """<!doctype html>
 """
 
 
-def pagina():
-    return PAGINA.format(titolo=TITOLO, riga=RIGA,
+def pagina(detto=""):
+    """La porta. Con `detto` dice anche com'e' finita la cosa di prima."""
+    riquadro = ('<p class="detto">' + html.escape(detto) + "</p>") if detto else ""
+    return PAGINA.format(titolo=TITOLO, riga=RIGA, detto=riquadro,
                          guarda=GUARDA, codice=CODICE)

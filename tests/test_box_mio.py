@@ -85,6 +85,11 @@ def test_dove_si_manda_la_persona(configurato):
     assert "chiave-finta" not in u, "il segreto non esce mai dal server"
 
 
+def test_box_deve_chiedere_con_che_account(configurato):
+    """Senza prompt=login Box prende l'ultimo entrato e non lo nomina."""
+    assert "prompt=login" in box_mio.dove_mandarlo("stato-x")
+
+
 def _risposta(monkeypatch, roba, codice=200, chi=None):
     visti = []
 

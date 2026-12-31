@@ -883,7 +883,12 @@ def pagina(request: Request, token: str = ""):
 
     if not utente and workos.disponibile() and not bacheca.token_giusto(
             request.cookies.get(COOKIE, "")):
-        return HTMLResponse(benvenuto.pagina(), headers={"cache-control": "no-store"})
+        # ?addio=1: ci arriva chi ha appena eliminato l'account. Senza
+        # dirgli niente vedrebbe la stessa porta di chi e' solo uscito,
+        # e non saprebbe se il pulsante ha fatto qualcosa.
+        addio = benvenuto.ADDIO if request.query_params.get("addio") else ""
+        return HTMLResponse(benvenuto.pagina(addio),
+                            headers={"cache-control": "no-store"})
     if not PAGINA.exists():
         raise HTTPException(503, "la pagina non e' stata costruita: python costruisci.py")
     testo = PAGINA.read_text(encoding="utf-8")

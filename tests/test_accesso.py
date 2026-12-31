@@ -860,3 +860,26 @@ def test_la_porta_manda_all_esempio_nostro():
     """E non piu' alla demo di giurisprudenza, che e' in italiano
     e non fa vedere niente dell'agente."""
     assert 'href="/esempio"' in benvenuto.pagina()
+
+
+# ---------- la porta dopo l'addio ----------
+
+def test_la_porta_dice_che_l_account_e_sparito(c, monkeypatch):
+    """Chi ha appena cancellato tutto deve sapere che e' successo."""
+    acceso(monkeypatch)
+    monkeypatch.delenv("SENZA_TOKEN", raising=False)
+    monkeypatch.setenv("TOKEN", "unsegreto")      # senza, si e' di casa e la porta non c'e'
+    r = c.get("/?addio=1")
+    assert r.status_code == 200
+    assert e_la_porta(r.text)
+    assert benvenuto.ADDIO in r.text
+
+
+def test_la_porta_normale_non_dice_niente(c, monkeypatch):
+    acceso(monkeypatch)
+    monkeypatch.delenv("SENZA_TOKEN", raising=False)
+    monkeypatch.setenv("TOKEN", "unsegreto")
+    r = c.get("/")
+    assert e_la_porta(r.text)
+    assert benvenuto.ADDIO not in r.text, \
+        "chi passa di qua senza aver cancellato niente non e' un lutto"

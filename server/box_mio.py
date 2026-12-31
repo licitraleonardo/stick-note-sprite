@@ -188,6 +188,21 @@ def chi_e(token):
 # ---- il giro dell'OAuth ----
 
 def dove_mandarlo(stato):
+    """Dove mandare il browser perche' Box chieda il permesso.
+
+    prompt=login e' l'unica cosa che decide quale account autorizza.
+    Senza, Box prende quello con cui il browser e' entrato l'ultima
+    volta e non lo nomina mai: qui, provandolo, stava per collegare
+    l'account developer al posto del mio, e la prima avvisaglia
+    sarebbe stata una cartella piena di roba che non riconoscevo.
+
+    Costa una password in piu' a chi aveva gia' l'account giusto
+    aperto. Vale il prezzo: lo si fa una volta sola, e quello che si
+    sta dando non e' un accesso qualsiasi, sono i propri file. Una
+    schermata che chiede chi sei prima di consegnarli e' al posto
+    giusto. Non e' nei cinque parametri documentati dell'authorize di
+    Box - provato a mano: risponde con la schermata di accesso.
+    """
     if not acceso():
         raise ErroreBox("manca BOX_CLIENT_ID o BOX_CLIENT_SECRET")
     from urllib.parse import urlencode
@@ -195,7 +210,8 @@ def dove_mandarlo(stato):
         "client_id": conf.valore("BOX_CLIENT_ID"),
         "response_type": "code",
         "redirect_uri": _ritorno(),
-        "state": stato})
+        "state": stato,
+        "prompt": "login"})
 
 
 def _ritorno():
