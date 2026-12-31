@@ -601,7 +601,15 @@ def io_chi_sono(request: Request):
     utente = chi_sei(request)
     fuori = {"dentro": bool(utente),
              "casa": bacheca.token_giusto(request.cookies.get(COOKIE, "")),
-             "acceso": workos.disponibile()}
+             "acceso": workos.disponibile(),
+             # Chi trascrive davvero. L'app scrive "OpenAI" nell'avviso
+             # prima di dettare, perche' quando e' stata scritta era
+             # vero; qui la voce passa dal connettore Deepgram e quella
+             # riga e' diventata falsa. Dire a una persona che la sua
+             # voce va a qualcuno che non la riceve e' la cosa peggiore
+             # da sbagliare in un avviso, e l'app non si tocca: glielo
+             # diciamo noi, e la pagina corregge la riga.
+             "voce": "Deepgram" if deepgram.disponibile() else ""}
     # Con che account sei dentro. Solo a te e solo se ci sei: a chi non
     # e' entrato questa rotta risponde comunque, e non deve raccontargli
     # niente di nessuno.

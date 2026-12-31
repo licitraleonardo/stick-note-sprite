@@ -931,3 +931,17 @@ def test_a_chi_non_e_entrato_non_si_racconta_niente(c, monkeypatch):
     d = c.get("/api/io").json()
     assert d["dentro"] is False
     assert "io" not in d, "questa rotta risponde a tutti: non e' il posto per i nomi"
+
+
+def test_io_dice_chi_trascrive(c, monkeypatch):
+    """L'app scrive "OpenAI" nell'avviso prima di dettare, e non e' piu' vero.
+
+    La pagina corregge quella riga col nome che arriva da qui: se un
+    giorno la voce passa da un'altra parte, cambia qui e basta.
+    """
+    from server import deepgram
+    acceso(monkeypatch)
+    monkeypatch.setattr(deepgram, "disponibile", lambda: True)
+    assert c.get("/api/io").json()["voce"] == "Deepgram"
+    monkeypatch.setattr(deepgram, "disponibile", lambda: False)
+    assert c.get("/api/io").json()["voce"] == "", "senza, non si promette niente"

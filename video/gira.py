@@ -181,8 +181,12 @@ def s5_ricerca(pg, c):
     c.via()
     pg.click("#q")
     pg.wait_for_timeout(500)
-    pg.type("#q", "money to pay", delay=150)
-    pg.wait_for_timeout(3200)
+    # "money to pay" era la frase di un'altra bacheca d'esempio: su
+    # questa non trova niente, e una ricerca che non trova niente e' la
+    # scena peggiore che si possa mettere in un video. Questa invece
+    # con lo stick che tira su non ha una parola in comune.
+    pg.type("#q", "something said in a panic", delay=110)
+    pg.wait_for_timeout(3600)
     c.stop()
 
 
@@ -195,7 +199,73 @@ def s8_chiusura(pg, c):
     c.stop()
 
 
+def s6_vista(pg, c):
+    """L'agente che apparecchia la vista. La scena migliore del copione.
+
+    L'attesa non si vede: si segna stop() prima di premere invio e
+    via() quando la vista e' li'. Fra i due ci sono i secondi in cui
+    l'agente legge la bacheca, che nel video non esistono.
+    """
+    c.via()
+    pg.wait_for_timeout(1000)
+    pg.click("#viewBtn")
+    pg.wait_for_timeout(1000)
+    pg.click(".vnew.vmag")
+    pg.wait_for_timeout(1100)
+    prima = (pg.locator("#viewBtn").inner_text() or "").strip()
+    pg.click("#vagVal")
+    pg.type("#vagVal", "thursday's exam, the two hardest ones big", delay=85)
+    pg.wait_for_timeout(900)
+    c.stop()                                   # qui si taglia
+
+    pg.keyboard.press("Enter")
+    try:
+        pg.wait_for_function(
+            """prima => {
+                 const b = document.getElementById('viewBtn');
+                 return b && b.innerText.trim() && b.innerText.trim() !== prima;
+               }""", arg=prima, timeout=120000)
+    except Exception:
+        print("   (l'agente non ha risposto in due minuti)")
+    pg.wait_for_timeout(2500)                  # che si posi tutto
+
+    c.via()
+    pg.wait_for_timeout(5000)
+    c.stop()
+    print("   vista:", (pg.locator("#viewBtn").inner_text() or "").strip()[:40])
+
+
+def s4_voce(pg, c):
+    """La dettatura. Chromium parla al posto nostro: il microfono e' un wav.
+
+    L'attesa dopo "Make it" si taglia come quella dell'agente: lo stick
+    si scrive in qualche secondo e nel video quei secondi non ci sono.
+    """
+    c.via()
+    pg.wait_for_timeout(1200)
+    # La barra con mic, pausa e "Make it" non c'e' finche' non si apre
+    # la dettatura dal tondo in basso a destra. "tb mic" poi sono due
+    # classi sullo stesso bottone, non una dentro l'altra.
+    pg.click("[aria-label='Dictate a note']")
+    pg.wait_for_timeout(1500)
+    mic = pg.locator("button.tb.mic:visible").first
+    if mic.count() and mic.is_visible():
+        mic.click()                            # se non parte da sola
+    pg.wait_for_timeout(6500)                  # il wav dura 4,6 secondi
+    c.stop()
+
+    pg.locator("button.tb.go:visible").first.click()
+    pg.wait_for_timeout(9000)
+    c.via()
+    pg.wait_for_timeout(3500)
+    c.stop()
+
+
+DETTATO = os.path.join(QUI, "demo", "dettatura.wav")
+
 SCENE = {"1": ("1-cose", s1_cose, None),
+         "4": ("4-voce", s4_voce, DETTATO),
+         "6": ("6-vista", s6_vista, None),
          "5": ("5-ricerca", s5_ricerca, None),
          "8": ("8-chiusura", s8_chiusura, None)}
 

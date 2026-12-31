@@ -35,13 +35,17 @@ BATTUTE = [
      "Or you just talk. Deepgram writes it down as you speak, "
      "and the note titles itself."),
     ("5-ricerca",
-     "Search is by meaning, not by spelling. I ask for money to pay, "
-     "and it finds the note that only says deadline."),
+     "Search is by meaning, not by spelling. I ask for something said "
+     "in a panic, and it finds a note titled excited utterance. "
+     "Not one word in common."),
+    # Niente numeri: quanti stick tira su lo decide l'agente, e una
+    # battuta incisa ieri non puo' sapere cosa sceglie oggi.
     ("6-vista",
      "Every other agent here writes notes. This one reads. "
-     "Eight notes out of ninety, two of them open and large, the rest around them. "
-     "It can only name notes that already exist, and the places are computed "
-     "on the server, so nothing ever lands on top of anything else."),
+     "It picks the few that matter, opens the hardest one large, "
+     "and lays the others around it. It can only name notes that already "
+     "exist, and the places are worked out on the server, "
+     "so nothing ever lands on top of anything else."),
     ("7-sprite",
      "All of it lives on one Fly Sprite. Five connectors, one disk, "
      "no servers of mine. WorkOS at the door, "

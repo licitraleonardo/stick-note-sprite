@@ -234,6 +234,7 @@
       .then(function (d) {
         if (!d || !d.acceso) return;           /* nessun accesso collegato */
         chiSono(d.io);
+        diciChiTrascrive(d.voce);
         /* A casa e senza account la voce che serve e' una sola: entrare.
            Prima qui si tornava indietro - "e' la sua bacheca, niente da
            chiedere" - e il risultato era che chi arriva col token non
@@ -307,6 +308,36 @@
     metti("io", {voce: come || P.ioTitolo,
                  fai: function () { schedaIo(io); }}, "accesso");
     decoraMenu(io, come);
+  }
+
+  /* L'avviso prima di dettare dice "la registrazione va a OpenAI": era
+     vero quando l'app e' stata scritta, non lo e' piu' da quando la
+     voce passa dal connettore Deepgram. Una riga che dice alla gente
+     dove va la propria voce deve dire il vero, e l'app non si tocca:
+     si corregge la parola dov'e' scritta, con il nome che il server
+     da' - cosi' se un giorno cambia di nuovo, cambia da sola.
+
+     Senza osservatori sul DOM: si corregge all'avvio e dopo ogni clic.
+     Quei testi compaiono sempre dopo un clic (l'avviso, la casella del
+     consenso, il cambio di lingua che li riscrive), e una passata di
+     TreeWalker su una pagina come questa non si sente. */
+  function diciChiTrascrive(chi) {
+    if (!chi || chi === "OpenAI") return;
+    function correggi() {
+      var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT,
+                                        null, false);
+      var n, da = [];
+      while ((n = w.nextNode())) {
+        if (n.nodeValue && n.nodeValue.indexOf("OpenAI") >= 0) da.push(n);
+      }
+      for (var i = 0; i < da.length; i++) {
+        da[i].nodeValue = da[i].nodeValue.split("OpenAI").join(chi);
+      }
+    }
+    correggi();
+    document.addEventListener("click", function () {
+      window.setTimeout(correggi, 80);
+    }, true);
   }
 
   /* La voce del menu la disegna l'app, e di quello che le diamo fa testo
