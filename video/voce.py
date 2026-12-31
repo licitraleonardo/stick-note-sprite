@@ -31,10 +31,13 @@ BATTUTE = [
     ("1b-inizio",
      "It starts empty. You say what the board is for, in your own words, "
      "and the agent lays out the first one: groups, categories, "
-     "a few notes to push around."),
+     "a handful of notes already in the right places. "
+     "You read what it wrote before any of it lands, "
+     "and none of it is a template."),
     ("1c-stick",
      "A note you write yourself takes one line. Or you say it in plain "
-     "words, and it comes back as a stick - in drafts, until you accept it."),
+     "words, and it comes back as a stick that has found its own title. "
+     "It lands in drafts first, so the board only gets what you let in."),
     ("2-il-buco",
      "What it could not do is read. "
      "So I gave it an agent, and the agent a Box folder."),
@@ -50,8 +53,9 @@ BATTUTE = [
      "goes through Deepgram on the way in."),
     ("4b-foto",
      "The same works with a photo. A whiteboard at the end of a meeting, "
-     "a line saying what you want out of it, and the board has a view "
-     "of its own."),
+     "one line saying what you want out of it, and the board has a view "
+     "of its own - the dates pulled out, and the questions nobody "
+     "answered kept where you can see them."),
     ("5-ricerca",
      "Search is by meaning, not by spelling. I ask for something said "
      "in a panic, and it finds a note titled excited utterance. "
@@ -65,9 +69,9 @@ BATTUTE = [
      "exist, and the places are worked out on the server, "
      "so nothing ever lands on top of anything else."),
     ("6b-mano",
-     "Views are yours too. Make an empty one, drop in what you want, "
-     "zoom out to see the lot, make the one that matters big. "
-     "Every view remembers where things were."),
+     "Views are yours too. Make an empty one and pull in the groups you "
+     "want, zoom out until the whole lot fits on one screen, open the one "
+     "that matters. Every view remembers its own layout, and its own zoom."),
     ("6c-bacheche",
      "And one account holds many boards. Work, a course, a case. "
      "They never see each other."),

@@ -22,8 +22,10 @@ L, A = 1280, 720
 PAUSA = 0.45          # un respiro fra una scena e l'altra
 
 # L'ordine del copione. Chi non e' ancora girato si salta e si dice.
-ORDINE = ["1-cose", "2-il-buco", "3-box", "5-ricerca", "6-vista",
+ORDINE = ["1-cose", "1b-inizio", "1c-stick", "2-il-buco", "3-box",
+          "4b-foto", "5-ricerca", "6-vista", "6b-mano", "6c-bacheche",
           "7-sprite", "8-chiusura"]
+SVELTO = 1.45     # quanto si puo' accelerare un pezzo prima che si veda
 
 
 def dura(f):
@@ -84,13 +86,21 @@ def scena(nome, tempi):
 
     quanto = dura(voce) + PAUSA
     fatta = os.path.join(GIRATO, "_{}-pronta.mp4".format(nome))
-    # tpad tiene fermo l'ultimo fotogramma se il girato finisce prima;
-    # -t taglia se invece avanza.
+    # Se il girato e' piu' lungo della battuta, prima si accelera un
+    # po' - fino a una volta e mezza non si nota, e in una demo le
+    # dita che scrivono vanno di fretta per conto loro - e solo quello
+    # che avanza si taglia. Tagliare e basta mangiava i finali, che
+    # sono la parte che conta: la bacheca che nasce, gli stick che
+    # arrivano. tpad invece tiene fermo l'ultimo fotogramma quando il
+    # girato e' piu' corto, cosi' la frase finisce di essere detta.
+    lungo = dura(muto)
+    passo = 1.0
+    if lungo > quanto:
+        passo = min(SVELTO, lungo / quanto)
+    v = "[0:v]setpts=PTS/{:.4f},tpad=stop_mode=clone:stop_duration=30[v]".format(passo)
     subprocess.run(
         ["ffmpeg", "-y", "-loglevel", "error", "-i", muto, "-i", voce,
-         "-filter_complex",
-         "[0:v]tpad=stop_mode=clone:stop_duration=30[v];"
-         "[1:a]adelay=200|200,apad[a]",
+         "-filter_complex", v + ";[1:a]adelay=200|200,apad[a]",
          "-map", "[v]", "-map", "[a]", "-t", str(round(quanto, 2)),
          "-c:v", "libx264", "-preset", "medium", "-crf", "20",
          "-c:a", "aac", "-b:a", "160k", fatta], check=True)

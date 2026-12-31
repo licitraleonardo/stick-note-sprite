@@ -451,30 +451,36 @@ def s4b_foto(pg, c):
 
 
 def s6b_mano(pg, c):
-    """Le viste a mano: una vuota, lo zoom, uno stick grande."""
+    """Le viste fatte a mano: una vuota, i gruppi che si scelgono,
+    lo zoom, e lo stick che conta aperto grande.
+
+    Il menu dei gruppi di una vista vuota dice la cosa giusta da solo
+    - "aggiungi un gruppo da una vista" - quindi si fa vedere e basta:
+    cliccarci dentro a colpo sicuro, in una vista appena nata, non
+    riesce sempre, e una scena che a volte non parte non si gira.
+    """
     c.via()
     pg.wait_for_timeout(800)
     pg.click("#viewBtn")
-    pg.wait_for_timeout(1000)
+    pg.wait_for_timeout(1100)
     pg.locator("button.vnew:not(.vmag)").first.click()
-    pg.wait_for_timeout(1600)
-    carte = pg.locator("#grid article.card")
-    if carte.count():
-        dentro_lo_schermo(pg, carte.first)
-        carte.first.hover()
-        pg.wait_for_timeout(700)
-    pg.click("#zoomOut")
+    pg.wait_for_timeout(1900)
+    pg.get_by_role("button", name="Groups", exact=False).first.click()
+    pg.wait_for_timeout(2300)                 # "add a group from a view"
+    pg.keyboard.press("Escape")
     pg.wait_for_timeout(900)
+
+    pg.click("#viewBtn")
+    pg.wait_for_timeout(1000)
+    pg.get_by_role("button", name="Everything", exact=True).first.click()
+    pg.wait_for_timeout(1800)
     pg.click("#zoomOut")
-    pg.wait_for_timeout(1400)
-    pg.click("#zoomIn")
-    pg.wait_for_timeout(1200)
-    if carte.count():
-        grande = carte.first.locator("button[title], .fbtn").last
-        if grande.count():
-            grande.click()
-            pg.wait_for_timeout(2000)
-    pg.wait_for_timeout(1200)
+    pg.wait_for_timeout(1000)
+    pg.click("#zoomOut")
+    pg.wait_for_timeout(1700)
+    if pg.locator("#grid article.card").count():
+        dentro_lo_schermo(pg, "#grid article.card:not(.open)").click()
+        pg.wait_for_timeout(2600)
     c.stop()
 
 
