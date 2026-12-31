@@ -17,7 +17,7 @@ import edge_tts
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 FUORI = os.path.join(QUI, "voce")
-CHI = "en-US-AndrewNeural"        # maschile, parlato, non da telegiornale
+CHI = "en-US-EmmaNeural"          # femminile, giovane, parlato
 RITMO = "-6%"                     # un filo piu' lento: sono termini tecnici
 
 BATTUTE = [

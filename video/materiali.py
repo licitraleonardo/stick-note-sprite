@@ -22,8 +22,9 @@ import edge_tts
 QUI = os.path.dirname(os.path.abspath(__file__))
 FUORI = os.path.join(QUI, "demo")
 
-# Voci diverse dal narratore: nel video sono un'altra persona.
-VOCALE = ("en-GB-SoniaNeural",
+# Voci diverse dalla narratrice: nel video sono altre due persone, e
+# devono sentirsi come tali al primo ascolto.
+VOCALE = ("en-US-BrianNeural",
           "Note to self, after the seminar. We still have no case study for "
           "the group work, and the deadline for choosing one is friday. "
           "I need to book a room for the rehearsal, the essay is due on the "

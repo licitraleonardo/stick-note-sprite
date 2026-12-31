@@ -733,12 +733,20 @@ def cerca(request: Request, q: str = "", n: int = ricerca.QUANTI):
 
 
 @app.post("/api/indicizza")
-def indicizza(corpo: dict = Body(default={})):
-    """Mette in pari l'indice con la bacheca. La chiama l'automation."""
+def indicizza(request: Request, corpo: dict = Body(default={})):
+    """Mette in pari l'indice con la bacheca di chi chiama.
+
+    Senza l'utente questa rotta metteva in pari sempre e solo la
+    bacheca di casa: l'automation funzionava, e chi entrava con un
+    account non aveva mai la ricerca per senso - l'indice restava vuoto
+    per lui e /api/cerca non poteva che rispondere niente. Si e' visto
+    girando il video, cercando una cosa che sulla bacheca c'era.
+    """
     if not pinecone.disponibile():
         return {"rifatti": 0, "motivo": "nessuna ricerca collegata"}
     try:
-        return ricerca.indicizza(tutto=bool(corpo.get("tutto")))
+        return ricerca.indicizza(tutto=bool(corpo.get("tutto")),
+                                 utente=chi_sei(request))
     except pinecone.ErroreRicerca as e:
         raise HTTPException(502, "l'indice non si aggiorna: {}".format(e))
 

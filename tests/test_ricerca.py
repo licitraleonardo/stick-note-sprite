@@ -240,3 +240,37 @@ def test_cercare_non_vuole_il_token(c, monkeypatch):
 def test_rifare_l_indice_invece_si(c, monkeypatch):
     monkeypatch.setenv("TOKEN", "unsegreto")
     assert c.post("/api/indicizza").status_code == 401
+
+
+# ---------- l'indice e' di chi entra, non della casa ----------
+#
+# Trovato girando il video: /api/indicizza metteva in pari sempre la
+# bacheca di casa. Per chi era entrato con un account l'indice restava
+# vuoto, e la ricerca per senso non poteva che rispondere niente.
+
+def test_indicizza_la_bacheca_di_chi_chiama(c, monkeypatch):
+    visti = {}
+
+    def finto(salvataggio=None, embed=None, tutto=False, utente=None):
+        visti["utente"] = utente
+        return {"rifatti": 1, "in_tutto": 1, "tolti": 0}
+
+    monkeypatch.setattr(ricerca, "indicizza", finto)
+    monkeypatch.setattr(pinecone, "disponibile", lambda: True)
+    from server import avvio
+    monkeypatch.setattr(avvio, "chi_sei", lambda request: "user_77")
+    r = c.post("/api/indicizza", json={})
+    assert r.status_code == 200
+    assert visti["utente"] == "user_77", "la sua, non quella di casa"
+
+
+def test_senza_accesso_resta_la_bacheca_di_casa(c, monkeypatch):
+    """L'automation chiama col token e non e' nessuno: li' non cambia niente."""
+    visti = {}
+    monkeypatch.setattr(ricerca, "indicizza",
+                        lambda **k: visti.update(k) or {"rifatti": 0})
+    monkeypatch.setattr(pinecone, "disponibile", lambda: True)
+    from server import avvio
+    monkeypatch.setattr(avvio, "chi_sei", lambda request: None)
+    c.post("/api/indicizza", json={})
+    assert visti["utente"] is None
