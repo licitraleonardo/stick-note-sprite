@@ -19,7 +19,7 @@ pubblicato → modulo**.
 | Da guardare senza iscriversi | <https://sticknote.fyi/esempio> |
 | Codice | <https://github.com/licitraleonardo/stick-note-sprite> |
 | La bacheca che riusa (MIT, mia, di prima) | <https://github.com/licitraleonardo/stick-note> |
-| Video | *(da mettere: il link al post, o a dove è caricato)* |
+| Il post, col video dentro | <https://www.linkedin.com/feed/update/urn:li:activity:7544445032855162880/> |
 
 ---
 
@@ -61,7 +61,10 @@ un'altra
 
 > https://sticknote.fyi
 
-**Link to your post** → quello su LinkedIn o X, con @flydotio dentro
+**Link to your post** → https://www.linkedin.com/feed/update/urn:li:activity:7544445032855162880/
+
+(pubblicato il 31 dicembre, Fly.io taggata e invitata come collaboratrice; il
+video si apre e parte anche senza account LinkedIn, provato)
 
 **Is there anything else you'd like the judges to know?**
 
@@ -115,10 +118,10 @@ il regolamento, e il modulo vuole il link a quel post.
 
 ## Prima di premere invio
 
-- [ ] Il video è caricato e si apre **senza fare l'accesso** (non un Drive
-      privato, non "solo chi ha il link" dentro un'organizzazione).
+- [x] Il video è caricato e si apre **senza fare l'accesso**: sta dentro il
+      post di LinkedIn, provato da un browser senza sessione.
 - [ ] <https://sticknote.fyi> risponde, e anche le tre bacheche d'esempio.
 - [ ] Il repo è pubblico e il README si legge dalla prima riga.
 - [ ] Nessuna chiave, nessun token, nessuna email nei file del repo.
-- [ ] Il post è pubblicato e taggato @flydotio.
+- [x] Il post è pubblicato e taggato @flydotio.
 - [ ] Hai sotto mano l'email dell'account Fly, se è diversa dalla tua solita.
